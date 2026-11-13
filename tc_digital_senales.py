@@ -14,6 +14,7 @@ import argparse
 import json
 import sys
 from datetime import date, datetime, timedelta, timezone
+from functools import partial
 from io import BytesIO
 from pathlib import Path
 from typing import Callable
@@ -50,6 +51,10 @@ UMBRAL_TENDENCIA = 0.5
 # Plan de referencia y combinaciones en las que se comprueba la regla.
 TRAMOS, PASO = 6, 30
 GRILLA_TRAMOS, GRILLA_PASOS = (3, 4, 6), (7, 15, 30)
+# Variantes con las que se contrasta la regla: otras medias para la tendencia y
+# la regla por percentil (caro en su historia -> vender más) a varias ventanas.
+MEDIAS_CONTRASTE = (20, 50, 100)
+VENTANAS_CONTRASTE = (90, 180, 252, 365, 500)
 
 # --- Indicadores descriptivos -------------------------------------------------
 # Umbral del puntaje compuesto: |score| >= UMBRAL marca un extremo.
@@ -160,6 +165,11 @@ def inicio_flexible(marco: pd.DataFrame) -> pd.Timestamp | None:
     return movimientos.iloc[0] if len(movimientos) else None
 
 
+def tendencia(precio: pd.Series, media: int = MEDIA_TENDENCIA) -> pd.Series:
+    """Distancia del precio a su EMA, de -1 (viene bajando) a +1 (viene subiendo)."""
+    return ((precio / precio.ewm(span=media, adjust=False).mean() - 1) / ESCALA_TENDENCIA).clip(-1, 1)
+
+
 def indicadores(marco: pd.DataFrame) -> pd.DataFrame:
     for columna, defecto in (("preliminar", False), ("compra", marco["digital"]), ("medio", marco["digital"])):
         if columna not in marco:
@@ -171,7 +181,7 @@ def indicadores(marco: pd.DataFrame) -> pd.DataFrame:
     # Tendencia y peso del tramo: el corazón del consejo. Si el dólar viene
     # subiendo, quien compra agranda el tramo y quien vende lo achica.
     marco["distancia"] = (precio / marco[f"ema{MEDIA_TENDENCIA}"] - 1) * 100
-    marco["tendencia"] = (marco["distancia"] / 100 / ESCALA_TENDENCIA).clip(-1, 1)
+    marco["tendencia"] = tendencia(precio)
     marco["peso_compra"] = 1 + AMPLITUD * marco["tendencia"]
     marco["peso_venta"] = 1 - AMPLITUD * marco["tendencia"]
 
@@ -259,14 +269,15 @@ def precio_logrado(lado: str, precios: np.ndarray, fracciones: np.ndarray) -> fl
     return float(1 / (fracciones / precios).sum())  # entrega bolivianos, recibe dólares
 
 
-def pesos_tendencia(marco: pd.DataFrame, lado: str) -> np.ndarray:
+def pesos_tendencia(marco: pd.DataFrame, lado: str, media: int = MEDIA_TENDENCIA) -> np.ndarray:
     """Peso de cada día según la tendencia del cierre anterior: no mira el precio del día."""
-    return marco["peso_venta" if lado == "vende" else "peso_compra"].shift(1).fillna(1.0).to_numpy()
+    s = tendencia(marco["digital"], media).shift(1).fillna(0)
+    return (1 - AMPLITUD * s if lado == "vende" else 1 + AMPLITUD * s).to_numpy()
 
 
-def pesos_percentil(marco: pd.DataFrame, lado: str) -> np.ndarray:
-    """La regla descartada: caro en su año -> comprar menos y vender más."""
-    p = marco["percentil"].shift(1) / 100
+def pesos_percentil(marco: pd.DataFrame, lado: str, ventana: int = VENTANA_LARGA) -> np.ndarray:
+    """La regla descartada: caro dentro de su historia -> comprar menos y vender más."""
+    p = marco["medio"].rolling(ventana, min_periods=ventana // 2).rank(pct=True).shift(1)
     return ((0.5 + p) if lado == "vende" else (1.5 - p)).fillna(1.0).to_numpy()
 
 
@@ -337,25 +348,40 @@ def plan(
     }
 
 
+def _sintesis(marco: pd.DataFrame, **argumentos) -> dict:
+    """Los dos lados de un plan resumidos en lo que importa para compararlos."""
+    fila = {}
+    for lado in ("vende", "compra"):
+        d = plan(marco, lado, **argumentos)
+        if d:  # una serie demasiado corta no da ventanas
+            fila[lado] = {
+                "ventaja": d["ventaja"],
+                "a_favor": d["a_favor"],
+                "peor_particion": min(p["ventaja"] for p in d["particiones"]),
+                "trimestres_a_favor": sum(q["ventaja"] > 0 for q in d["trimestres"]),
+                "trimestres": len(d["trimestres"]),
+            }
+    return fila
+
+
 def robustez(marco: pd.DataFrame) -> list[dict]:
     """La regla en cada combinación de cantidad de tramos y espaciado."""
-    filas = []
-    for paso in GRILLA_PASOS:
-        for n in GRILLA_TRAMOS:
-            fila = {"tramos": n, "paso": paso}
-            for lado in ("vende", "compra"):
-                d = plan(marco, lado, n, paso)
-                if not d:  # serie demasiado corta para esta combinación
-                    continue
-                fila[lado] = {
-                    "ventaja": d["ventaja"],
-                    "a_favor": d["a_favor"],
-                    "peor_particion": min(p["ventaja"] for p in d["particiones"]),
-                    "trimestres_a_favor": sum(q["ventaja"] > 0 for q in d["trimestres"]),
-                    "trimestres": len(d["trimestres"]),
-                }
-            filas.append(fila)
-    return filas
+    return [
+        {"tramos": n, "paso": paso, **_sintesis(marco, n=n, paso=paso)}
+        for paso in GRILLA_PASOS
+        for n in GRILLA_TRAMOS
+    ]
+
+
+def contraste(marco: pd.DataFrame) -> list[dict]:
+    """La misma prueba cambiando el parámetro de cada regla.
+
+    Una regla sirve si no cambia de signo al mover su parámetro. La de tendencia
+    no cambia; la de percentil pasa de perder a ganar según la ventana.
+    """
+    variantes = [("tendencia", media, partial(pesos_tendencia, media=media)) for media in MEDIAS_CONTRASTE]
+    variantes += [("percentil", ventana, partial(pesos_percentil, ventana=ventana)) for ventana in VENTANAS_CONTRASTE]
+    return [{"regla": nombre, "parametro": valor, **_sintesis(marco, regla=regla)} for nombre, valor, regla in variantes]
 
 
 def tamano(peso: float) -> str:
@@ -804,10 +830,7 @@ def exportar(marco: pd.DataFrame) -> dict:
             "vende": planes["vende"],
             "compra": planes["compra"],
             "grilla": robustez(marco),
-            "descartada": {
-                lado: {k: v for k, v in plan(marco, lado, regla=pesos_percentil).items() if k != "inicios"}
-                for lado in ("vende", "compra")
-            },
+            "contraste": contraste(marco),
         },
         "series": {
             "fecha": [f.strftime("%Y-%m-%d") for f in marco["fecha"]],
@@ -910,6 +933,7 @@ def test() -> None:
 
     # El peso de quien compra y el de quien vende son espejo, y siguen la tendencia.
     assert np.allclose(pico["peso_compra"] + pico["peso_venta"], 2), "Los pesos de compra y venta deben sumar 2"
+    assert np.allclose(pesos_tendencia(pico, "compra")[1:], pico["peso_compra"].to_numpy()[:-1]), "La validación usa el peso del cierre anterior"
     v_sube, v_baja, v_plano = veredicto(pico), veredicto(hueco), veredicto(indicadores(sintetica([10.0] * 20)))
     assert (v_sube["estado"], v_sube["vende"]["tamano"], v_sube["compra"]["tamano"]) == ("alcista", "chico", "grande")
     assert (v_baja["estado"], v_baja["vende"]["tamano"], v_baja["compra"]["tamano"]) == ("bajista", "grande", "chico")
@@ -943,7 +967,7 @@ def test() -> None:
     largos = {len(v) for v in datos["series"].values()}
     assert largos == {len(pico)}, f"Todas las series deben tener el mismo largo, hay {largos}"
     assert len(datos["indicadores"]) == 12 and all(e["nivel"] in ("alto", "bajo", "normal") for e in datos["indicadores"])
-    assert {"vende", "compra", "grilla", "descartada"} <= set(datos["validacion"])
+    assert {"vende", "compra", "grilla", "contraste"} <= set(datos["validacion"])
     assert "</script" not in construir_prueba(datos), "Los datos incrustados no pueden cerrar el script"
     print("OK: indicadores, lecturas espejo, régimen, calculadora, veredicto, regla en tendencia, validación de la descarga y exportación")
 
