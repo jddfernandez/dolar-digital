@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tramos — dólar digital Bolivia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --papel: #f6f5fb; --tinta: #1d1633; --tinta-2: #5d5874; --linea: #dedbea; --blanco: #ffffff;
+  --fucsia: #d81e6f; --mandarina: #f58a1f; --amarillo: #f4bf1f; --verde: #12946a; --azul: #2b5bd7; --morado: #6d2fa6;
+  --acento: var(--verde);
+  --titular: "Bricolage Grotesque", "Arial Narrow", system-ui, sans-serif;
+  --texto: "Instrument Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --resorte: cubic-bezier(.3, 1.35, .45, 1);
+}
+body[data-perfil="compra"] { --acento: var(--azul); }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--papel); color: var(--tinta); font: 16px/1.5 var(--texto); -webkit-font-smoothing: antialiased; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--acento); outline-offset: 3px; border-radius: 6px; }
+
+/* La franja de aguayo: la única decoración de la página, y anuncia la idea de los tramos. */
+.aguayo { height: 10px; background: linear-gradient(90deg,
+  var(--fucsia) 0 14%, var(--amarillo) 14% 17%, var(--morado) 17% 30%, var(--mandarina) 30% 34%, var(--verde) 34% 52%,
+  var(--amarillo) 52% 54%, var(--azul) 54% 71%, var(--fucsia) 71% 75%, var(--mandarina) 75% 90%, var(--morado) 90% 100%); }
+
+.pagina { max-width: 1120px; margin: 0 auto; padding: 0 20px 96px; }
+.cabecera { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 18px 0 0; font-size: 13px; color: var(--tinta-2); }
+.cabecera b { color: var(--tinta); font-weight: 600; }
+
+.perfil { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; margin: 28px 0 30px; padding: 4px; background: var(--blanco); border: 1px solid var(--linea); border-radius: 999px; }
+.perfil button { position: relative; z-index: 1; border: 0; background: none; padding: 10px 18px; border-radius: 999px; font-weight: 600; font-size: 15px; cursor: pointer; color: var(--tinta-2); transition: color .25s; white-space: nowrap; }
+.perfil button[aria-checked="true"] { color: #fff; }
+.perfil .pastilla { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 999px; background: var(--acento); transition: transform .45s var(--resorte), background .3s; }
+body[data-perfil="compra"] .perfil .pastilla { transform: translateX(100%); }
+
+.ante { margin: 0 0 6px; font-size: 14px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--tinta-2); }
+h1 { margin: 0; font: 800 clamp(3rem, 14.5vw, 7.4rem)/.9 var(--titular); letter-spacing: -.035em; text-wrap: balance; }
+h1 .linea { display: block; overflow: hidden; padding-bottom: .08em; }
+h1 .linea > span { display: block; }
+h1 .medida { color: var(--acento); transition: color .3s; }
+.razon { max-width: 46ch; margin: 22px 0 0; font-size: 17px; color: var(--tinta-2); }
+.razon b { color: var(--tinta); font-weight: 600; }
+
+/* La banda: el monto completo, cortado en tramos. El de hoy cambia de ancho. */
+.banda-caja { margin: 18px 0 0; }
+.banda { display: flex; gap: 4px; height: 84px; }
+.tramo { position: relative; flex: 1 1 0; min-width: 0; border-radius: 10px; transition: flex-grow .7s var(--resorte); overflow: hidden; }
+.tramo.futuro { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 30%, var(--papel)) 0 6px, color-mix(in srgb, var(--c) 16%, var(--papel)) 6px 12px); }
+.tramo.futuro span { position: absolute; left: 8px; bottom: 6px; font-size: 12px; font-weight: 600; color: color-mix(in srgb, var(--c) 70%, var(--tinta)); }
+.tramo.hoy { background: var(--acento); color: #fff; padding: 8px 10px; transition: flex-grow .7s var(--resorte), background .3s; }
+.tramo.hoy small { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
+.banda-pie { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-top: 12px; font-size: 13px; color: var(--tinta-2); }
+.banda-pie b { color: var(--tinta); font-weight: 600; }
+.banda-pie .despues { text-align: right; max-width: 15ch; }
+.monto-hoy { display: block; font: 800 clamp(2rem, 9vw, 3rem)/1 var(--titular); letter-spacing: -.03em; color: var(--acento); margin-bottom: 4px; transition: color .3s; }
+
+.calculadora { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin: 36px 0 0; font-size: 17px; }
+.calculadora .junto { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
+.campo { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; background: var(--blanco); border: 1px solid var(--linea); border-radius: 12px; font-weight: 600; }
+.campo input { width: 6.2ch; border: 0; background: none; outline: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.campo select { border: 0; background: none; outline: none; font-weight: 600; cursor: pointer; }
+.campo:focus-within { border-color: var(--acento); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 22%, transparent); }
+.equivale { margin: 14px 0 0; font-size: 14px; color: var(--tinta-2); }
+
+.honesto { margin: 34px 0 0; padding: 16px 0 0; border-top: 1px solid var(--linea); max-width: 60ch; font-size: 14px; color: var(--tinta-2); }
+.honesto b { color: var(--tinta); font-weight: 600; }
+.seguir { display: inline-block; margin-top: 18px; font-weight: 600; color: var(--tinta); text-decoration-color: var(--acento); text-decoration-thickness: 2px; text-underline-offset: 5px; }
+
+@media (min-width: 900px) {
+  .pagina { padding: 0 40px 110px; }
+  .perfil { margin: 44px 0 44px; }
+  h1 { font-size: clamp(4.5rem, 7.6vw, 6.6rem); }
+  h1 .medida { white-space: nowrap; }
+  .banda { height: 112px; }
+  .razon { font-size: 19px; }
+}
+
+/* Entrada: el titular sube línea por línea y la banda se teje de izquierda a derecha. */
+@media (prefers-reduced-motion: no-preference) {
+  h1 .linea > span { animation: sube .8s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--n) * 90ms + 80ms); }
+  .tramo { animation: teje .6s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--n) * 70ms + 380ms); transform-origin: left center; }
+  @keyframes sube { from { transform: translateY(105%); } }
+  @keyframes teje { from { transform: scaleX(0); opacity: 0; } }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body data-perfil="vende">
+<div class="aguayo" aria-hidden="true"></div>
+<div class="pagina">
+  <header class="cabecera"><span><b>Dólar digital</b> · Bolivia</span><span id="fecha"></span></header>
+
+  <div class="perfil" role="radiogroup" aria-label="¿Qué tienes para cambiar?">
+    <span class="pastilla" aria-hidden="true"></span>
+    <button type="button" role="radio" data-perfil="vende">Tengo dólares</button>
+    <button type="button" role="radio" data-perfil="compra">Tengo bolivianos</button>
+  </div>
+
+  <main>
+    <div class="principal">
+      <div>
+        <p class="ante" id="ante">Hoy conviene</p>
+        <h1 id="titular" aria-live="polite"></h1>
+      </div>
+      <p class="razon" id="razon"></p>
+    </div>
+
+    <div class="calculadora">
+      <span>Quiero cambiar</span>
+      <label class="campo"><span id="moneda">$us</span><input id="monto" inputmode="numeric" autocomplete="off" aria-label="Monto a cambiar"></label>
+      <span class="junto">en <label class="campo"><select id="tramos" aria-label="Cantidad de tramos"><option>3</option><option>4</option><option selected>6</option></select></label> tramos</span>
+    </div>
+
+    <section class="banda-caja" aria-label="Cómo repartir el monto">
+      <div class="banda" id="banda"></div>
+      <div class="banda-pie">
+        <div><strong class="monto-hoy" id="monto-hoy"></strong><span id="banda-hoy"></span></div>
+        <span class="despues">Los siguientes se deciden cada día</span>
+      </div>
+    </section>
+    <p class="equivale" id="equivale"></p>
+
+    <p class="honesto" id="honesto"></p>
+    <a class="seguir" href="#">Ver por qué</a>
+  </main>
+</div>
+
+<script>
+const D = "__DATOS__";
+/*__CODIGO__*/
+
+const COLORES = ["--fucsia", "--mandarina", "--morado", "--amarillo", "--azul"];
+const estado = { perfil: memoria.leer("perfil", "vende"), i: N - 1, monto: { ...MONTO_INICIAL }, n: 6 };
+const $ = (id) => document.getElementById(id);
+
+function pintar() {
+  const lado = estado.perfil, d = dia(estado.i), t = textos(lado, d), esHoy = d.i === N - 1;
+  const c = calculo(lado, d, estado.monto[lado], estado.n);
+  document.body.dataset.perfil = lado;
+  document.querySelectorAll(".perfil button").forEach((b) => b.setAttribute("aria-checked", b.dataset.perfil === lado));
+
+  $("fecha").textContent = (esHoy ? "Hoy, " : "") + fechaCorta(d.fecha) + (esHoy && D.meta.preliminar ? " · en curso" : "");
+  $("ante").textContent = esHoy ? "Hoy conviene" : "Ese día convenía";
+
+  // "Vender" / "lo de siempre": la segunda parte es la medida y lleva el color del perfil.
+  // Solo se reescribe si cambió, para que la entrada no se repita al teclear el monto.
+  if ($("titular").dataset.texto !== t.titular) {
+    const [verbo, ...resto] = t.titular.split(" ");
+    $("titular").dataset.texto = t.titular;
+    $("titular").innerHTML = `<span class="linea" style="--n:0"><span>${verbo}</span></span>`
+      + `<span class="linea" style="--n:1"><span class="medida">${resto.join(" ")}.</span></span>`;
+  }
+  $("razon").innerHTML = `<b>${t.contexto}</b> ${t.razon}`;
+
+  // La banda: el tramo de hoy ocupa su fracción real; el resto se reparte el saldo.
+  const banda = $("banda");
+  if (banda.children.length !== estado.n) {
+    banda.innerHTML = Array.from({ length: estado.n }, (_, k) => k === 0
+      ? `<div class="tramo hoy" style="--n:0"><small>Hoy</small></div>`
+      : `<div class="tramo futuro" style="--n:${k};--c:var(${COLORES[(k - 1) % COLORES.length]})"><span>${k + 1}</span></div>`).join("");
+  }
+  const hoy = banda.firstElementChild;
+  hoy.style.flexGrow = c.fraccion;
+  [...banda.children].slice(1).forEach((e) => (e.style.flexGrow = (1 - c.fraccion) / (estado.n - 1)));
+
+  $("moneda").textContent = MONEDA[lado];
+  if (document.activeElement !== $("monto")) $("monto").value = entero(estado.monto[lado]);
+  $("monto-hoy").textContent = c.principal;
+  $("banda-hoy").innerHTML = `<b>${esHoy ? "hoy" : "ese día"}: ${NOMBRE_TAMANO[d.tamano[lado]]}</b> · ${num(d.peso[lado])}× una parte igual`;
+  $("equivale").textContent = `${lado === "vende" ? "Te pagan" : "Un dólar cuesta"} Bs ${num(lado === "vende" ? d.compra : d.venta)} · ${c.equivale}`;
+
+  const v = D.validacion[lado];
+  $("honesto").innerHTML = `Esta regla no adivina hacia dónde va el dólar. En ${v.ventanas} períodos de la historia, seguirla mejoró el precio `
+    + `<b>${num(v.ventaja, 1)}% en promedio</b> frente a cambiar partes iguales, y ganó en ${Math.round(v.a_favor * 100)} de cada 100.`;
+}
+
+document.querySelectorAll(".perfil button").forEach((b) => b.addEventListener("click", () => { estado.perfil = b.dataset.perfil; memoria.guardar("perfil", estado.perfil); pintar(); }));
+$("monto").addEventListener("input", (e) => { const v = Number(e.target.value.replace(/\D/g, "")); if (v > 0) { estado.monto[estado.perfil] = v; pintar(); } });
+$("monto").addEventListener("blur", pintar);
+$("tramos").addEventListener("change", (e) => { estado.n = Number(e.target.value); pintar(); });
+montarDemo((i) => { estado.i = i; pintar(); });
+pintar();
+</script>
+</body>
+</html>

@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pizarra — dólar digital Bolivia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --muro: #e5e8e2; --tinta: #14181a; --tinta-2: #565d5c; --linea: #c9cec6;
+  --tablero: #101314; --celda: #20272a; --celda-2: #171c1e; --letra: #f3efe1; --senal: #f6c700;
+  --rotulo: "Barlow Condensed", "Arial Narrow", sans-serif;
+  --texto: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--muro); color: var(--tinta); font: 17px/1.5 var(--texto); -webkit-font-smoothing: antialiased; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--tinta); outline-offset: 3px; }
+.pagina { max-width: 1160px; margin: 0 auto; padding: 0 16px 96px; }
+.cabecera { display: flex; justify-content: space-between; gap: 12px; padding: 16px 2px 0; font: 600 14px/1 var(--rotulo); letter-spacing: .12em; text-transform: uppercase; color: var(--tinta-2); }
+
+/* El interruptor: dos teclas, como las de un mostrador. */
+.tengo { display: flex; align-items: center; gap: 10px; margin: 22px 0 14px; font: 600 16px/1 var(--rotulo); letter-spacing: .12em; text-transform: uppercase; }
+.teclas { display: inline-grid; grid-template-columns: 1fr 1fr; border: 2px solid var(--tinta); border-radius: 6px; overflow: hidden; }
+.teclas button { border: 0; background: none; padding: 12px 16px; cursor: pointer; font: 700 17px/1 var(--rotulo); letter-spacing: .1em; text-transform: uppercase; transition: background .15s, color .15s; }
+.teclas button[aria-checked="true"] { background: var(--tinta); color: var(--senal); }
+
+/* El tablero. */
+.tablero { container-type: inline-size; background: var(--tablero); border-radius: 12px; padding: 16px 14px; box-shadow: 0 1px 0 #2c3336 inset, 0 22px 40px -18px rgba(16, 19, 20, .55); }
+.t-cab { display: flex; justify-content: space-between; gap: 10px; margin-bottom: 10px; font: 600 13px/1 var(--rotulo); letter-spacing: .16em; text-transform: uppercase; color: var(--senal); }
+.t-cab span:last-child { color: #8a9391; }
+.fila { display: grid; grid-template-columns: repeat(14, 1fr); gap: .9cqi; margin-bottom: .9cqi; perspective: 400px; }
+.celda { aspect-ratio: 5 / 7; display: grid; place-items: center; border-radius: .7cqi; overflow: hidden;
+  background: linear-gradient(var(--celda) 0 48.5%, #07090a 48.5% 51.5%, var(--celda-2) 51.5%); }
+.celda i { font: 600 7.3cqi/1 var(--rotulo); font-style: normal; color: var(--letra); transform-origin: center; }
+.celda.gira i { animation: giro .13s linear; }
+@keyframes giro { 50% { transform: rotateX(90deg); } }
+.t-medida { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 12px 0 14px; padding-top: 12px; border-top: 1px solid #2a3134; color: #b9c0bd; font-size: 14px; }
+.t-medida b { font: 700 26px/1 var(--rotulo); letter-spacing: .04em; color: var(--senal); }
+.cotizaciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3cqi; padding-top: 12px; border-top: 1px solid #2a3134; }
+.cotizacion small { display: block; margin-bottom: 6px; font: 600 12px/1 var(--rotulo); letter-spacing: .14em; text-transform: uppercase; color: #8a9391; }
+.cotizacion.mia small { color: var(--senal); }
+.cotizacion .fila { grid-template-columns: repeat(5, 1fr); gap: .6cqi; margin: 0; }
+.cotizacion .celda i { font-size: 5.4cqi; }
+
+.razon { max-width: 50ch; margin: 22px 2px 0; }
+.razon b { font-weight: 600; }
+.calculadora { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 24px 2px 0; }
+.campo { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; background: #fff; border: 2px solid var(--tinta); border-radius: 6px; font-weight: 600; }
+.campo input { width: 6ch; border: 0; background: none; outline: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.campo select { border: 0; background: none; outline: none; font-weight: 600; cursor: pointer; }
+.junto { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
+.toca { margin: 18px 2px 0; }
+.toca strong { display: block; font: 700 clamp(2.6rem, 12vw, 4rem)/1 var(--rotulo); letter-spacing: .01em; }
+.toca span { font-size: 14px; color: var(--tinta-2); }
+.honesto { max-width: 60ch; margin: 26px 2px 0; padding-top: 16px; border-top: 1px solid var(--linea); font-size: 14px; color: var(--tinta-2); }
+.honesto b { color: var(--tinta); font-weight: 600; }
+
+@media (min-width: 900px) {
+  .pagina { padding: 0 40px 110px; }
+  .dos { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 44px; align-items: start; }
+  .tablero { padding: 26px 24px; }
+  .razon { margin-top: 0; font-size: 19px; }
+}
+@media (prefers-reduced-motion: reduce) { .celda.gira i { animation: none; } }
+</style>
+</head>
+<body>
+<div class="pagina">
+  <header class="cabecera"><span>Dólar digital · Bolivia</span><span id="fecha"></span></header>
+
+  <div class="tengo">
+    <span id="tengo-rotulo">Tengo</span>
+    <div class="teclas" role="radiogroup" aria-labelledby="tengo-rotulo">
+      <button type="button" role="radio" data-perfil="vende">Dólares</button>
+      <button type="button" role="radio" data-perfil="compra">Bolivianos</button>
+    </div>
+  </div>
+
+  <main class="dos">
+    <section class="tablero" aria-live="polite" aria-atomic="true">
+      <div class="t-cab"><span id="ante">Hoy conviene</span><span id="reloj"></span></div>
+      <h1 class="visualmente-oculto" id="titular-texto" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></h1>
+      <div aria-hidden="true">
+        <div class="fila" id="f1"></div>
+        <div class="fila" id="f2"></div>
+      </div>
+      <div class="t-medida"><span id="medida-texto"></span><b id="medida"></b></div>
+      <div class="cotizaciones" aria-hidden="true">
+        <div class="cotizacion" id="c-compra"><small>Te pagan</small><div class="fila"></div></div>
+        <div class="cotizacion" id="c-venta"><small>Te cuesta</small><div class="fila"></div></div>
+        <div class="cotizacion" id="c-oficial"><small>Oficial</small><div class="fila"></div></div>
+      </div>
+    </section>
+
+    <div>
+      <p class="razon" id="razon"></p>
+      <div class="calculadora">
+        <span>Quiero cambiar</span>
+        <label class="campo"><span id="moneda">$us</span><input id="monto" inputmode="numeric" autocomplete="off" aria-label="Monto a cambiar"></label>
+        <span class="junto">en <label class="campo"><select id="tramos" aria-label="Cantidad de tramos"><option>3</option><option>4</option><option selected>6</option></select></label> tramos</span>
+      </div>
+      <p class="toca"><strong id="toca"></strong><span id="equivale"></span></p>
+      <p class="honesto" id="honesto"></p>
+    </div>
+  </main>
+</div>
+
+<script>
+const D = "__DATOS__";
+/*__CODIGO__*/
+
+const estado = { perfil: memoria.leer("perfil", "vende"), i: N - 1, monto: { ...MONTO_INICIAL }, n: 6 };
+const $ = (id) => document.getElementById(id);
+const ABECEDARIO = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
+const quieto = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+function celdas(fila, cuantas) {
+  if (!fila.children.length) fila.innerHTML = Array.from({ length: cuantas }, () => '<span class="celda"><i>&nbsp;</i></span>').join("");
+  return [...fila.children];
+}
+
+// Cada celda pasa por un par de letras al azar antes de caer en la suya, como un tablero de paletas.
+function voltear(fila, texto, cuantas = 14) {
+  celdas(fila, cuantas).forEach((celda, j) => {
+    const meta = texto[j] && texto[j] !== " " ? texto[j] : " ";
+    if (celda.dataset.letra === meta) return;
+    celda.dataset.letra = meta;
+    const turno = (celda.turno = (celda.turno || 0) + 1);
+    const letra = celda.firstChild;
+    if (quieto) { letra.textContent = meta; return; }
+    let paso = 0;
+    const pasos = 2 + (j % 3);
+    const tic = () => {
+      if (celda.turno !== turno) return;
+      const ultimo = paso >= pasos;
+      celda.classList.remove("gira"); void celda.offsetWidth; celda.classList.add("gira");
+      setTimeout(() => { if (celda.turno === turno) letra.textContent = ultimo ? meta : ABECEDARIO[Math.floor(Math.random() * ABECEDARIO.length)]; }, 65);
+      if (!ultimo) { paso++; setTimeout(tic, 100); }
+    };
+    setTimeout(tic, j * 30);
+  });
+}
+
+// Parte el titular en dos renglones de hasta 14 letras: el verbo solo arriba si el resto cabe abajo.
+function renglones(titular) {
+  const [verbo, ...resto] = titular.toUpperCase().split(" ");
+  if (resto.join(" ").length <= 14) return [verbo, resto.join(" ")];
+  const lineas = [""];
+  titular.toUpperCase().split(" ").forEach((palabra) => {
+    const actual = lineas[lineas.length - 1];
+    if (actual && (actual + " " + palabra).length > 14 && lineas.length < 2) lineas.push(palabra);
+    else lineas[lineas.length - 1] = actual ? actual + " " + palabra : palabra;
+  });
+  return [lineas[0], lineas[1] || ""];
+}
+
+function pintar() {
+  const lado = estado.perfil, d = dia(estado.i), t = textos(lado, d), esHoy = d.i === N - 1;
+  const c = calculo(lado, d, estado.monto[lado], estado.n);
+  document.querySelectorAll(".teclas button").forEach((b) => b.setAttribute("aria-checked", b.dataset.perfil === lado));
+
+  $("fecha").textContent = (esHoy ? "Hoy, " : "") + fechaCorta(d.fecha);
+  $("ante").textContent = esHoy ? "Hoy conviene" : "Ese día convenía";
+  $("reloj").textContent = esHoy && D.meta.preliminar ? "Jornada en curso" : "Cierre del día";
+  $("titular-texto").textContent = t.titular;
+  const [uno, dos] = renglones(t.titular);
+  voltear($("f1"), uno);
+  voltear($("f2"), dos);
+  $("medida-texto").textContent = `${NOMBRE_TAMANO[d.tamano[lado]]}: partes iguales por`;
+  $("medida").textContent = `${num(d.peso[lado])}×`;
+
+  voltear($("c-compra").lastElementChild, num(d.compra), 5);
+  voltear($("c-venta").lastElementChild, num(d.venta), 5);
+  voltear($("c-oficial").lastElementChild, num(d.oficial), 5);
+  $("c-compra").classList.toggle("mia", lado === "vende");
+  $("c-venta").classList.toggle("mia", lado === "compra");
+
+  $("razon").innerHTML = `<b>${t.contexto}</b> ${t.razon}`;
+  $("moneda").textContent = MONEDA[lado];
+  if (document.activeElement !== $("monto")) $("monto").value = entero(estado.monto[lado]);
+  $("toca").textContent = `${esHoy ? "Hoy" : "Ese día"}: ${c.principal}`;
+  $("equivale").textContent = c.equivale;
+  const v = D.validacion[lado];
+  $("honesto").innerHTML = `Esta regla no adivina hacia dónde va el dólar. En ${v.ventanas} períodos de la historia, seguirla mejoró el precio `
+    + `<b>${num(v.ventaja, 1)}% en promedio</b> frente a cambiar partes iguales, y ganó en ${Math.round(v.a_favor * 100)} de cada 100.`;
+}
+
+document.querySelectorAll(".teclas button").forEach((b) => b.addEventListener("click", () => { estado.perfil = b.dataset.perfil; memoria.guardar("perfil", estado.perfil); pintar(); }));
+$("monto").addEventListener("input", (e) => { const v = Number(e.target.value.replace(/\D/g, "")); if (v > 0) { estado.monto[estado.perfil] = v; pintar(); } });
+$("monto").addEventListener("blur", pintar);
+$("tramos").addEventListener("change", (e) => { estado.n = Number(e.target.value); pintar(); });
+montarDemo((i) => { estado.i = i; pintar(); });
+pintar();
+</script>
+</body>
+</html>

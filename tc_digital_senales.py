@@ -396,25 +396,33 @@ def veredicto(marco: pd.DataFrame) -> dict:
     estados = np.where(marco["tendencia"] >= UMBRAL_TENDENCIA, 1, np.where(marco["tendencia"] <= -UMBRAL_TENDENCIA, -1, 0))
     racha = int((estados[::-1] == estados[-1]).argmin()) or len(estados)
     lejos = f"{abs(u['distancia']):.1f}%".replace(".", ",")
-    contexto = {
-        "alcista": f"El dólar viene subiendo: está {lejos} por encima de su promedio de {MEDIA_TENDENCIA} días.",
-        "bajista": f"El dólar viene bajando: está {lejos} por debajo de su promedio de {MEDIA_TENDENCIA} días.",
-        "lateral": f"El dólar no muestra una tendencia clara: está a {lejos} de su promedio de {MEDIA_TENDENCIA} días.",
-    }[estado]
-    titulares = {
-        ("vende", "chico"): ("Vender poco hoy", "En este mercado las subidas suelen continuar: quien tiene dólares gana yendo despacio."),
-        ("vende", "normal"): ("Vender lo de siempre", "Sin tendencia clara no hay motivo para adelantar ni para frenar las ventas."),
-        ("vende", "grande"): ("Vender más de lo habitual", "En este mercado las bajadas suelen continuar: conviene adelantar ventas."),
-        ("compra", "chico"): ("Comprar poco hoy", "En este mercado las bajadas suelen continuar: quien necesita dólares gana yendo despacio."),
-        ("compra", "normal"): ("Comprar lo de siempre", "Sin tendencia clara no hay motivo para adelantar ni para frenar las compras."),
-        ("compra", "grande"): ("Comprar más de lo habitual", "En este mercado las subidas suelen continuar: conviene adelantar compras."),
-    }
-    resultado = {"tendencia": s, "estado": estado, "racha_dias": racha, "contexto": contexto}
+    resultado = {"tendencia": s, "estado": estado, "racha_dias": racha, "contexto": CONTEXTOS[estado].replace("{lejos}", lejos)}
     for lado, columna in (("vende", "peso_venta"), ("compra", "peso_compra")):
         peso = float(u[columna])
-        titular, razon = titulares[(lado, tamano(peso))]
+        titular, razon = TITULARES[lado][tamano(peso)]
         resultado[lado] = {"peso": peso, "tamano": tamano(peso), "titular": titular, "razon": razon}
     return resultado
+
+
+# Los textos del veredicto viven aquí y viajan con los datos: la página los usa
+# también para decir qué habría aconsejado cualquier día pasado.
+CONTEXTOS = {
+    "alcista": f"El dólar viene subiendo: está {{lejos}} por encima de su promedio de {MEDIA_TENDENCIA} días.",
+    "bajista": f"El dólar viene bajando: está {{lejos}} por debajo de su promedio de {MEDIA_TENDENCIA} días.",
+    "lateral": f"El dólar no muestra una tendencia clara: está a {{lejos}} de su promedio de {MEDIA_TENDENCIA} días.",
+}
+TITULARES = {
+    "vende": {
+        "chico": ("Vender poco hoy", "En este mercado las subidas suelen continuar: quien tiene dólares gana yendo despacio."),
+        "normal": ("Vender lo de siempre", "Sin tendencia clara no hay motivo para adelantar ni para frenar las ventas."),
+        "grande": ("Vender más de lo habitual", "En este mercado las bajadas suelen continuar: conviene adelantar ventas."),
+    },
+    "compra": {
+        "chico": ("Comprar poco hoy", "En este mercado las bajadas suelen continuar: quien necesita dólares gana yendo despacio."),
+        "normal": ("Comprar lo de siempre", "Sin tendencia clara no hay motivo para adelantar ni para frenar las compras."),
+        "grande": ("Comprar más de lo habitual", "En este mercado las subidas suelen continuar: conviene adelantar compras."),
+    },
+}
 
 
 # --- Lecturas clásicas del puntaje (para mostrar por qué no se usan) ------------
@@ -834,10 +842,12 @@ def exportar(marco: pd.DataFrame) -> dict:
         },
         "series": {
             "fecha": [f.strftime("%Y-%m-%d") for f in marco["fecha"]],
-            **{c: _serie(marco, c, 4) for c in ("digital", "compra", "oficial", "ema50", "ema100", "ema200", "bb_sup", "bb_inf")},
-            **{c: _serie(marco, c, 2) for c in ("distancia", "tendencia", "peso_venta", "peso_compra", "rsi", "rsi_largo",
-                                                "percentil", "prima", "score", "score_largo")},
+            # Tendencia y pesos con 4 decimales: la página clasifica cada día con los mismos umbrales.
+            **{c: _serie(marco, c, 4) for c in ("digital", "compra", "oficial", "ema50", "ema100", "ema200", "bb_sup",
+                                                "bb_inf", "tendencia", "peso_venta", "peso_compra")},
+            **{c: _serie(marco, c, 2) for c in ("distancia", "rsi", "rsi_largo", "percentil", "prima", "score", "score_largo")},
         },
+        "textos": {"contextos": CONTEXTOS, "titulares": TITULARES},
         "indicadores": glosario(marco),
         "hallazgos": hallazgos(marco),
         "lecturas": {columna: comparacion(marco, columna) for columna in ("score", "score_largo")},
