@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tres direcciones — dólar digital Bolivia</title>
+<style>
+* { box-sizing: border-box; }
+body { margin: 0; background: #ecebe8; color: #1a1a1f; font: 15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; }
+header { padding: 22px 24px 6px; max-width: 1320px; margin: 0 auto; }
+h1 { margin: 0 0 4px; font-size: 20px; }
+header p { margin: 0; color: #55555e; max-width: 80ch; }
+.fila { display: flex; gap: 24px; padding: 18px 24px 40px; max-width: 1320px; margin: 0 auto; overflow-x: auto; }
+.opcion { flex: 0 0 390px; }
+.opcion h2 { margin: 0; font-size: 16px; }
+.opcion p { margin: 2px 0 10px; color: #55555e; font-size: 13px; min-height: 4.7em; }
+.opcion a { display: inline-block; margin-top: 10px; font-weight: 600; color: #1a1a1f; }
+/* Marco de celular: el diseño está pensado primero para llegar por WhatsApp. */
+iframe { display: block; width: 390px; height: 760px; border: 0; border-radius: 26px; background: #fff; box-shadow: 0 0 0 8px #1a1a1f, 0 24px 48px -20px rgba(0, 0, 0, .45); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Tres direcciones para la primera pantalla</h1>
+  <p>Cada marco es la página tal como se vería en un celular, con los datos reales. Se puede tocar: cambia de perfil,
+  escribe un monto y usa la barra «Prototipo» de arriba para ver un día con el dólar subiendo o bajando.</p>
+</header>
+<div class="fila">
+  <section class="opcion">
+    <h2>1 · Tramos</h2>
+    <p>El monto como una banda de colores cortada en tramos; el de hoy se agranda o se achica. Explica directamente cuánto cambiar.</p>
+    <iframe src="tramos.html" title="Prototipo Tramos" loading="eager"></iframe>
+    <a href="tramos.html" target="_blank" rel="noopener">Abrir a pantalla completa</a>
+  </section>
+  <section class="opcion">
+    <h2>2 · Pizarra</h2>
+    <p>Un tablero de casa de cambio con letras que giran. Es la más llamativa en movimiento; el texto en mayúsculas se lee más lento.</p>
+    <iframe src="pizarra.html" title="Prototipo Pizarra" loading="eager"></iframe>
+    <a href="pizarra.html" target="_blank" rel="noopener">Abrir a pantalla completa</a>
+  </section>
+  <section class="opcion">
+    <h2>3 · Cordillera</h2>
+    <p>El precio como una montaña contra su promedio, con un nivel de burbuja y un cielo que cambia según la tendencia. Muestra mejor el porqué.</p>
+    <iframe src="cordillera.html" title="Prototipo Cordillera" loading="eager"></iframe>
+    <a href="cordillera.html" target="_blank" rel="noopener">Abrir a pantalla completa</a>
+  </section>
+</div>
+</body>
+</html>

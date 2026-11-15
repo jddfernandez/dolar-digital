@@ -64,8 +64,8 @@ function camino(valores, ancho, alto, min, max) {
 function montarDemo(alCambiar) {
   const dias = [["Hoy", N - 1], ["Día subiendo", ultimo((t) => t >= 0.95)], ["Día bajando", ultimo((t) => t <= -0.95)]];
   const barra = document.createElement("div");
-  barra.style.cssText = "position:fixed;left:50%;bottom:10px;transform:translateX(-50%);z-index:50;display:flex;gap:6px;align-items:center;white-space:nowrap;padding:6px 8px;border-radius:12px;background:rgba(20,20,24,.9);color:#fff;font:12px/1.2 system-ui,sans-serif;box-shadow:0 6px 24px rgba(0,0,0,.25)";
-  barra.innerHTML = '<span style="opacity:.65;padding:0 4px">Prototipo</span>';
+  barra.style.cssText = "position:relative;z-index:50;display:flex;gap:6px;align-items:center;justify-content:center;padding:6px 8px;background:#15151a;color:#fff;font:12px/1.2 system-ui,sans-serif;white-space:nowrap";
+  barra.innerHTML = '<span style="opacity:.65;padding:0 4px">Prototipo · ver</span>';
   dias.forEach(([etiqueta, i], k) => {
     const b = document.createElement("button");
     b.type = "button";
@@ -74,5 +74,5 @@ function montarDemo(alCambiar) {
     b.onclick = () => { [...barra.querySelectorAll("button")].forEach((x) => (x.style.background = "rgba(255,255,255,.14)")); b.style.background = "rgba(255,255,255,.34)"; alCambiar(i); };
     barra.appendChild(b);
   });
-  document.body.appendChild(barra);
+  document.body.prepend(barra);
 }

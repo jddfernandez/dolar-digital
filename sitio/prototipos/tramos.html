@@ -6,7 +6,7 @@
 <title>Tramos — dólar digital Bolivia</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
 <style>
 :root {
   --papel: #f6f5fb; --tinta: #1d1633; --tinta-2: #5d5874; --linea: #dedbea; --blanco: #ffffff;
@@ -38,7 +38,7 @@ button, input, select { font: inherit; color: inherit; }
 body[data-perfil="compra"] .perfil .pastilla { transform: translateX(100%); }
 
 .ante { margin: 0 0 6px; font-size: 14px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--tinta-2); }
-h1 { margin: 0; font: 800 clamp(3rem, 14.5vw, 7.4rem)/.9 var(--titular); letter-spacing: -.035em; text-wrap: balance; }
+h1 { margin: 0; font: 800 clamp(2.6rem, 13.2vw, 7.4rem)/.9 var(--titular); letter-spacing: -.035em; text-wrap: balance; }
 h1 .linea { display: block; overflow: hidden; padding-bottom: .08em; }
 h1 .linea > span { display: block; }
 h1 .medida { color: var(--acento); transition: color .3s; }
@@ -71,12 +71,17 @@ h1 .medida { color: var(--acento); transition: color .3s; }
 .seguir { display: inline-block; margin-top: 18px; font-weight: 600; color: var(--tinta); text-decoration-color: var(--acento); text-decoration-thickness: 2px; text-underline-offset: 5px; }
 
 @media (min-width: 900px) {
-  .pagina { padding: 0 40px 110px; }
-  .perfil { margin: 44px 0 44px; }
-  h1 { font-size: clamp(4.5rem, 7.6vw, 6.6rem); }
+  .pagina { padding: 0 40px 72px; }
+  .perfil { margin: 24px 0 26px; }
+  /* El titular también mira el alto: en una laptop la respuesta completa cabe sin desplazarse. */
+  h1 { font-size: clamp(3.4rem, min(7.4vw, 13.5vh), 6.6rem); }
   h1 .medida { white-space: nowrap; }
-  .banda { height: 112px; }
-  .razon { font-size: 19px; }
+  .dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 56px; align-items: start; margin-top: 26px; }
+  .dos .razon { margin-top: 0; font-size: 18px; }
+  .dos .calculadora { margin-top: 22px; }
+  .dos .banda-caja { margin-top: 0; }
+  .banda { height: 104px; }
+  .honesto { margin-top: 26px; }
 }
 
 /* Entrada: el titular sube línea por línea y la banda se teje de izquierda a derecha. */
@@ -90,6 +95,7 @@ h1 .medida { color: var(--acento); transition: color .3s; }
 </style>
 </head>
 <body data-perfil="vende">
+<noscript><p style="margin:0;padding:24px;font:16px/1.5 system-ui,sans-serif;background:#fff;color:#111">Esta página necesita JavaScript para mostrar los datos. Ábrela en Chrome, Edge o Firefox.</p></noscript>
 <div class="aguayo" aria-hidden="true"></div>
 <div class="pagina">
   <header class="cabecera"><span><b>Dólar digital</b> · Bolivia</span><span id="fecha"></span></header>
@@ -101,28 +107,29 @@ h1 .medida { color: var(--acento); transition: color .3s; }
   </div>
 
   <main>
-    <div class="principal">
+    <p class="ante" id="ante">Hoy conviene</p>
+    <h1 id="titular" aria-live="polite"></h1>
+
+    <div class="dos">
       <div>
-        <p class="ante" id="ante">Hoy conviene</p>
-        <h1 id="titular" aria-live="polite"></h1>
+        <p class="razon" id="razon"></p>
+        <div class="calculadora">
+          <span>Quiero cambiar</span>
+          <label class="campo"><span id="moneda">$us</span><input id="monto" inputmode="numeric" autocomplete="off" aria-label="Monto a cambiar"></label>
+          <span class="junto">en <label class="campo"><select id="tramos" aria-label="Cantidad de tramos"><option>3</option><option>4</option><option selected>6</option></select></label> tramos</span>
+        </div>
       </div>
-      <p class="razon" id="razon"></p>
-    </div>
-
-    <div class="calculadora">
-      <span>Quiero cambiar</span>
-      <label class="campo"><span id="moneda">$us</span><input id="monto" inputmode="numeric" autocomplete="off" aria-label="Monto a cambiar"></label>
-      <span class="junto">en <label class="campo"><select id="tramos" aria-label="Cantidad de tramos"><option>3</option><option>4</option><option selected>6</option></select></label> tramos</span>
-    </div>
-
-    <section class="banda-caja" aria-label="Cómo repartir el monto">
-      <div class="banda" id="banda"></div>
-      <div class="banda-pie">
-        <div><strong class="monto-hoy" id="monto-hoy"></strong><span id="banda-hoy"></span></div>
-        <span class="despues">Los siguientes se deciden cada día</span>
+      <div>
+        <section class="banda-caja" aria-label="Cómo repartir el monto">
+          <div class="banda" id="banda"></div>
+          <div class="banda-pie">
+            <div><strong class="monto-hoy" id="monto-hoy"></strong><span id="banda-hoy"></span></div>
+            <span class="despues">Los siguientes se deciden cada día</span>
+          </div>
+        </section>
+        <p class="equivale" id="equivale"></p>
       </div>
-    </section>
-    <p class="equivale" id="equivale"></p>
+    </div>
 
     <p class="honesto" id="honesto"></p>
     <a class="seguir" href="#">Ver por qué</a>
