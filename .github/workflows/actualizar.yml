@@ -1,0 +1,56 @@
+name: Actualizar la página
+
+on:
+  schedule:
+    # 08:17, 12:17, 16:17 y 20:17, hora de Bolivia (UTC-4)
+    - cron: "17 0,12,16,20 * * *"
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pagina
+  cancel-in-progress: false
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.despliegue.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      # Si el autochequeo o la descarga fallan, el trabajo termina aquí y
+      # queda publicada la última página buena.
+      - name: Autochequeo
+        run: python tc_digital_senales.py --test
+      - name: Descargar, validar y armar la página
+        run: python tc_digital_senales.py
+
+      # La historia queda guardada en el repositorio: la página no depende de
+      # que la fuente siga entregando los datos viejos.
+      - name: Guardar la historia
+        run: |
+          git config user.name "actualizador"
+          git config user.email "actualizador@users.noreply.github.com"
+          git add tc_digital.csv
+          git diff --cached --quiet || git commit -m "Datos al $(date -u +%F)"
+          git push
+
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: publico
+      - id: despliegue
+        uses: actions/deploy-pages@v4

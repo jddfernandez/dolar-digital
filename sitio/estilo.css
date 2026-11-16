@@ -4,10 +4,12 @@
 :root {
   color-scheme: light dark;
   --papel: #f6f5fb; --superficie: #ffffff; --tinta: #1d1633; --tinta-2: #5d5874; --linea: #dedbea;
-  --fucsia: #d81e6f; --mandarina: #f58a1f; --amarillo: #f4bf1f; --verde: #12946a; --azul: #2b5bd7; --morado: #6d2fa6;
+  --fucsia: #d81e6f; --mandarina: #f58a1f; --amarillo: #f4bf1f; --verde: #0f8059; --azul: #2b5bd7; --morado: #6d2fa6;
   /* La tendencia tiene sus dos colores en toda la página: tibio si sube, frío si baja. */
   --sube: #ef8a22; --baja: #3f73d8; --quieto: #b3afc4;
-  --acento: var(--verde);
+  --acento: var(--verde); --sobre-acento: #ffffff;
+  /* Cifras a favor y en contra: un paso más oscuras que los rellenos, para que se lean como texto. */
+  --positivo: #0a6b4a; --negativo: #b5145a;
   --roca: #162228; --roca-tinta: #eef3f2; --roca-tinta-2: #a8b7b8; --roca-linea: rgba(255, 255, 255, .13);
   --cielo-tinta: #16232a; --cielo-tinta-2: #4c5b61;
   --titular: "Bricolage Grotesque", "Arial Narrow", system-ui, sans-serif;
@@ -24,7 +26,8 @@ body[data-estado="bajista"] { --cielo-alto: #9dbcec; --cielo-bajo: #e2ecfa; --pr
   :root {
     --papel: #14111d; --superficie: #1e1a2b; --tinta: #f2eff9; --tinta-2: #aaa5be; --linea: #322d44;
     --verde: #2fb886; --azul: #6f96f2; --fucsia: #f0568f; --morado: #a070d8; --quieto: #5d5874;
-    --cielo-tinta: #f2f5f4; --cielo-tinta-2: #b9c6c7;
+    --cielo-tinta: #f2f5f4; --cielo-tinta-2: #b9c6c7; --sobre-acento: #10131a;
+    --positivo: #4fd0a0; --negativo: #ff7aa8;
   }
   body { --cielo-alto: #22303a; --cielo-bajo: #1a252c; --promedio: #4a5c63; }
   body[data-estado="alcista"] { --cielo-alto: #6a4718; --cielo-bajo: #33291b; --promedio: #7a6038; }
@@ -61,7 +64,7 @@ p { margin: 0; }
 .heroe { padding-bottom: 64px; }
 .perfil { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; margin: 26px 0 28px; padding: 4px; background: var(--superficie); border: 1px solid var(--linea); border-radius: 999px; }
 .perfil button { position: relative; z-index: 1; border: 0; background: none; padding: 10px 18px; border-radius: 999px; font-weight: 600; font-size: 15px; cursor: pointer; color: var(--tinta-2); transition: color .25s; white-space: nowrap; }
-.perfil button[aria-checked="true"] { color: #fff; }
+.perfil button[aria-checked="true"] { color: var(--sobre-acento); }
 .perfil .pastilla { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 999px; background: var(--acento); transition: transform .45s var(--resorte), background .3s; }
 body[data-perfil="compra"] .perfil .pastilla { transform: translateX(100%); }
 
@@ -89,7 +92,7 @@ h1 .medida { color: var(--acento); transition: color .3s; }
 .tramo { position: relative; flex: 1 1 0; min-width: 0; border-radius: 10px; overflow: hidden; transition: flex-grow .7s var(--resorte); }
 .tramo.futuro { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 30%, var(--papel)) 0 6px, color-mix(in srgb, var(--c) 16%, var(--papel)) 6px 12px); }
 .tramo.futuro span { position: absolute; left: 7px; bottom: 6px; font-size: 11px; font-weight: 600; white-space: nowrap; color: color-mix(in srgb, var(--c) 62%, var(--tinta)); }
-.tramo.hoy { background: var(--acento); color: #fff; padding: 8px 10px; transition: flex-grow .7s var(--resorte), background .3s; }
+.tramo.hoy { background: var(--acento); color: var(--sobre-acento); padding: 8px 10px; transition: flex-grow .7s var(--resorte), background .3s; }
 .tramo.hoy small { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
 .banda-pie { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-top: 12px; font-size: 13px; color: var(--tinta-2); }
 .banda-pie b { color: var(--tinta); font-weight: 600; }
@@ -204,7 +207,7 @@ figcaption { font-size: 13px; color: var(--roca-tinta-2); max-width: 70ch; }
 .lectura dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; margin: 14px 0 0; padding-top: 14px; border-top: 1px solid var(--linea); font-size: 14px; }
 .lectura dt { color: var(--tinta-2); }
 .lectura dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
-.lectura dd.gana { color: var(--verde); }
+.lectura dd.gana { color: var(--positivo); }
 .lectura .nota { margin-top: 12px; font-size: 13px; color: var(--tinta-2); }
 .lectura .plan-titulo { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--linea); font-size: 13px; font-weight: 600; }
 .lectura .plan-titulo + dl { margin-top: 8px; padding-top: 0; border-top: 0; }
@@ -230,8 +233,8 @@ tr:last-child td { border-bottom: 0; }
 th { font-size: 12px; font-weight: 600; color: var(--tinta-2); white-space: nowrap; }
 td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 td small { display: block; color: var(--tinta-2); }
-.mas { color: var(--verde); font-weight: 600; }
-.menos { color: var(--fucsia); font-weight: 600; }
+.mas { color: var(--positivo); font-weight: 600; }
+.menos { color: var(--negativo); font-weight: 600; }
 tr.destacada td { background: color-mix(in srgb, var(--acento) 9%, transparent); }
 tr.separador td { font-size: 12px; font-weight: 600; color: var(--tinta-2); background: var(--papel); }
 
