@@ -110,11 +110,15 @@ function pintarHoy() {
 
   $("moneda").textContent = MONEDA[lado];
   if (document.activeElement !== $("monto")) $("monto").value = entero(monto);
+  // El equivalente se calcula con el tramo ya redondeado, para que la cuenta le cierre a quien la repita.
+  const redondo = Math.round(hoy);
   $("monto-hoy").textContent = `${MONEDA[lado]} ${entero(hoy)}`;
-  $("banda-hoy").innerHTML = `<b>${NOMBRE_TAMANO[d.tamano[lado]]}</b> · ${num(d.peso[lado])}× una parte igual`;
+  $("banda-hoy").innerHTML = estado.n > 1
+    ? `Una parte igual serían ${MONEDA[lado]} ${entero(monto / estado.n)}. <b>Hoy toca ${num(d.peso[lado])} veces eso</b>: un ${NOMBRE_TAMANO[d.tamano[lado]]}.`
+    : "En un solo tramo no hay nada que repartir: se cambia todo.";
   $("equivale").textContent = lado === "vende"
-    ? `Te pagan Bs ${num(d.compra)} por dólar · el tramo de hoy son unos Bs ${entero(hoy * d.compra)}`
-    : `Un dólar cuesta Bs ${num(d.venta)} · el tramo de hoy son unos $us ${entero(hoy / d.venta)}`;
+    ? `Precio de referencia: pagan Bs ${num(d.compra)} por dólar. El tramo de hoy son unos Bs ${entero(redondo * d.compra)}.`
+    : `Precio de referencia: un dólar cuesta Bs ${num(d.venta)}. El tramo de hoy son unos $us ${entero(redondo / d.venta)}.`;
 }
 
 /* ---------- 2 · Por qué ---------- */
@@ -131,7 +135,8 @@ function pintarPorque() {
   $("porque-titular").textContent = { alcista: "El dólar viene subiendo.", bajista: "El dólar viene bajando.", lateral: "El dólar no tiene tendencia." }[d.estado];
   const donde = Math.abs(d.distancia) < 0.05 ? "justo en" : `${num(Math.abs(d.distancia), 1)}% por ${d.distancia > 0 ? "encima" : "debajo"} de`;
   $("porque-texto").innerHTML = `<b>La página mira una sola cosa: cuánto se despegó el precio de su promedio de ${R.media} días. Hoy está ${donde} ese promedio.</b> `
-    + `Cuando se despega más de ${umbral}% hacia arriba, a quien vende le conviene ir despacio y a quien compra, apurarse. Hacia abajo, al revés.`;
+    + `Cuando se despega más de ${umbral}% hacia arriba, el dólar viene subiendo y suele seguir: a quien vende le conviene ir despacio, para alcanzar precios más altos, y a quien compra, apurarse. Hacia abajo, al revés. `
+    + `El tramo nunca baja de la mitad de una parte igual ni pasa de una vez y media.`;
   $("burbuja").style.transform = `translateX(${d.tendencia * 108}px)`;
   $("nivel").setAttribute("aria-label", textos(lado, d).contexto);
   document.querySelectorAll(".nivel-rotulos span").forEach((e) => e.setAttribute("aria-current", e.dataset.e === d.estado));
@@ -181,13 +186,19 @@ function pintarPersistencia() {
 function pintarPrueba() {
   const lado = estado.perfil, v = D.validacion[lado];
   const verbo = lado === "vende" ? "vende" : "compra";
-  $("prueba-texto").innerHTML = `Cada día de la historia se empezó un plan de ${v.tramos} tramos ${CADA[v.paso]} (${entero(v.ventanas)} en total) y se comparó la regla contra cambiar partes iguales. Esto es lo que resultó para quien <b>${verbo} dólares</b>.`;
+  const primero = S.fecha[v.inicios.i[0]], ultimo = S.fecha[v.inicios.i.at(-1)];
+  $("prueba-texto").innerHTML = `La regla es esa: agrandar o achicar cada tramo según la tendencia. Para probarla se empezó un plan de ${v.tramos} tramos ${CADA[v.paso]} `
+    + `cada día entre el ${fechaLarga(primero)} y el ${fechaLarga(ultimo)} (${entero(v.ventanas)} planes) y se comparó contra cambiar partes iguales. Esto resultó para quien <b>${verbo} dólares</b>.`;
+  const enPlata = lado === "vende"
+    ? `unos Bs ${entero(1000 * D.hoy.compra * v.ventaja / 100)} más por cada $us 1.000`
+    : `unos $us ${entero((10000 / D.hoy.venta) * v.ventaja / 100)} más por cada Bs 10.000`;
+  const pierde = 100 - deCien(v.a_favor);
   const peor = lado === "vende"
-    ? [`Bs ${num(v.peor.regla)}`, `lo peor que se cobró por dólar repartiendo con la regla. Vendiendo todo en el peor día: Bs ${num(v.peor.de_una)}`]
-    : [`Bs ${num(v.peor.regla)}`, `lo más caro que se pagó por dólar repartiendo con la regla. Comprando todo en el peor día: Bs ${num(v.peor.de_una)}`];
+    ? [`Bs ${num(v.peor.regla)}`, `el peor precio que cobró un plan con la regla. En partes iguales, Bs ${num(v.peor.iguales)}. Quien vendió todo en el peor día cobró Bs ${num(v.peor.de_una)}: repartir protege, con regla o sin ella.`]
+    : [`Bs ${num(v.peor.regla)}`, `el precio más caro que pagó un plan con la regla. En partes iguales, Bs ${num(v.peor.iguales)}. Quien compró todo en el peor día pagó Bs ${num(v.peor.de_una)}: repartir protege, con regla o sin ella.`];
   $("cifras").innerHTML = [
-    [`${conSigno(v.ventaja)}%`, "mejor precio, en promedio, que cambiando partes iguales"],
-    [`${deCien(v.a_favor)} de 100`, "planes en los que la regla ganó"],
+    [`${conSigno(v.ventaja)}%`, `mejor precio, en promedio, que cambiando partes iguales: ${enPlata}`],
+    [`${deCien(v.a_favor)} de 100`, `planes en los que la regla ganó. En los otros ${pierde} perdió ${num(Math.abs(v.cuando_pierde), 1)}% en promedio, y ${num(Math.abs(v.peor_caso), 1)}% en el peor caso`],
     peor,
   ].map(([cifra, rotulo]) => `<div class="cifra"><strong>${cifra}</strong><span>${rotulo}</span></div>`).join("");
 
@@ -202,10 +213,10 @@ function pintarPrueba() {
     const cifra = positiva ? `bottom:${100 - cero + alto + 2}%` : `top:${cero + alto + 2}%`;
     return `<div class="trimestre" style="--n:${k}"><div class="trimestre-area"><div class="trimestre-cero" style="top:${cero}%"></div>`
       + `<div class="trimestre-barra${positiva ? "" : " negativa"}" style="${barra}"></div>`
-      + `<div class="trimestre-valor" style="${cifra}">${conSigno(q.ventaja)}%</div></div><div>${q.trimestre.replace(/(\d{4}) (T\d)/, "$2 $1")}</div></div>`;
+      + `<div class="trimestre-valor" style="${cifra}">${conSigno(q.ventaja)}%</div></div><div>${["ene–mar", "abr–jun", "jul–sep", "oct–dic"][Number(q.trimestre.slice(-1)) - 1]}<br>${q.trimestre.slice(0, 4)}</div></div>`;
   }).join("");
-  $("limite").innerHTML = `Son ${entero(D.meta.observaciones)} días de datos y solo ${H.rachas_largas} rachas largas de subida o de bajada: es poca historia. `
-    + `La ventaja es de 1 a 2% sobre el precio, no más, y un cambio en las reglas del mercado puede borrarla.`;
+  $("limite").innerHTML = `Son ${entero(D.meta.observaciones)} días de datos, y en ellos el dólar tuvo solo ${H.rachas_largas} períodos largos de subida o de bajada: es poca historia. `
+    + `Con planes de varios meses la ventaja ronda 1 a 2% del precio; con plazos cortos es menor, hubo trimestres en que fue negativa, y un cambio en las reglas del mercado puede borrarla.`;
 }
 
 /* ---------- 3 · Volver a cualquier día ---------- */
@@ -391,7 +402,7 @@ const signoClase = (v) => (v > 0 ? "mas" : "menos");
 function pintarMetodo() {
   const lado = estado.perfil, v = D.validacion[lado];
   $("metodo-texto").innerHTML = `La regla se ejecutó como lo haría una persona. Cada día desde el ${fechaLarga(S.fecha[v.inicios.i[0]])} se empezó un plan de ${v.tramos} tramos ${CADA[v.paso]}, `
-    + `se cambió el monto completo y se comparó el precio logrado contra cambiar partes iguales. El tamaño de cada tramo se decide solo con el cierre del día anterior. `
+    + `se cambió el monto completo y se comparó el precio logrado contra cambiar partes iguales. En la prueba, el tamaño de cada tramo se decide con el cierre del día anterior; el consejo de hoy usa el precio más reciente, y con un día de diferencia el resultado casi no cambia. `
     + `Abajo, el resultado para quien <b>${lado === "vende" ? "vende" : "compra"} dólares</b>, separado por tipo de período.`;
   $("tabla-particiones").innerHTML = `<tr><th>Planes empezados</th><th class="n">Cuántos</th><th class="n">Ventaja</th><th class="n">A favor</th></tr>`
     + v.particiones.map((p) => `<tr><td>${p.nombre}</td><td class="n">${entero(p.n)}</td><td class="n ${signoClase(p.ventaja)}">${conSigno(p.ventaja, 2)}%</td><td class="n">${deCien(p.a_favor)}%</td></tr>`).join("");
@@ -415,9 +426,9 @@ function pintarMetodo() {
 
   $("limites").innerHTML = [
     `<b>No predice el precio.</b> Dice cuánto cambiar hoy, no hacia dónde va el dólar.`,
-    `<b>Tiene poca historia.</b> Son ${entero(D.meta.observaciones)} días y ${H.rachas_largas} rachas largas. Si el mercado cambia de reglas, la ventaja puede desaparecer.`,
+    `<b>Tiene poca historia.</b> Son ${entero(D.meta.observaciones)} días y ${H.rachas_largas} períodos largos de subida o de bajada. Si el mercado cambia de reglas, la ventaja puede desaparecer.`,
     `<b>No ve venir las decisiones del Banco Central.</b> Los giros bruscos de esta serie fueron decisiones administrativas, y ningún indicador las anticipa.`,
-    `<b>Usa precios de referencia.</b> El que consigas depende de con quién cambies, y no incluye comisiones.`,
+    `<b>Usa precios de referencia.</b> El «dólar digital» es el dólar paralelo que se negocia por medios digitales, fuera del sistema oficial. El precio que consigas depende de con quién cambies. La prueba no descuenta comisiones ni la diferencia entre el precio de compra y el de venta, que hoy es de ${num(Math.abs(D.hoy.venta / D.hoy.compra - 1) * 100, 1)}%.`,
     `<b>No es asesoría financiera.</b> Sirve para repartir una operación que ya decidiste hacer.`,
   ].map((t) => `<li>${t}</li>`).join("");
 

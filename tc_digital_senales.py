@@ -336,6 +336,9 @@ def plan(
         "ventanas": len(t),
         "ventaja": float(t["ventaja"].mean()),
         "a_favor": float((t["ventaja"] > 0).mean()),
+        # Cuánto se pierde cuando se pierde: la otra mitad de "ganó en 3 de cada 4".
+        "cuando_pierde": float(t.loc[t["ventaja"] < 0, "ventaja"].mean()) if (t["ventaja"] < 0).any() else 0.0,
+        "peor_caso": float(t["ventaja"].min()),
         "particiones": [
             {"nombre": nombre, "ventaja": float(g["ventaja"].mean()), "a_favor": float((g["ventaja"] > 0).mean()), "n": len(g)}
             for nombre, g in grupos
@@ -414,14 +417,14 @@ CONTEXTOS = {
 }
 TITULARES = {
     "vende": {
-        "chico": ("Vender poco hoy", "En este mercado las subidas suelen continuar: quien tiene dólares gana yendo despacio."),
-        "normal": ("Vender lo de siempre", "Sin tendencia clara no hay motivo para adelantar ni para frenar las ventas."),
-        "grande": ("Vender más de lo habitual", "En este mercado las bajadas suelen continuar: conviene adelantar ventas."),
+        "chico": ("Vender menos de lo que toca", "En este mercado las subidas suelen continuar: quien vende de a poco alcanza precios más altos."),
+        "normal": ("Vender lo que toca", "Sin tendencia clara no hay motivo para adelantar ni para frenar las ventas."),
+        "grande": ("Vender más de lo que toca", "En este mercado las bajadas suelen continuar: conviene vender antes de que baje más."),
     },
     "compra": {
-        "chico": ("Comprar poco hoy", "En este mercado las bajadas suelen continuar: quien necesita dólares gana yendo despacio."),
-        "normal": ("Comprar lo de siempre", "Sin tendencia clara no hay motivo para adelantar ni para frenar las compras."),
-        "grande": ("Comprar más de lo habitual", "En este mercado las subidas suelen continuar: conviene adelantar compras."),
+        "chico": ("Comprar menos de lo que toca", "En este mercado las bajadas suelen continuar: quien compra de a poco alcanza precios más bajos."),
+        "normal": ("Comprar lo que toca", "Sin tendencia clara no hay motivo para adelantar ni para frenar las compras."),
+        "grande": ("Comprar más de lo que toca", "En este mercado las subidas suelen continuar: conviene comprar antes de que suba más."),
     },
 }
 
@@ -662,7 +665,8 @@ def glosario(marco: pd.DataFrame) -> list[dict]:
             posicion, nivel_prima = "dentro de lo habitual", "normal"
         lectura_prima = (
             f"Desde que el oficial empezó a flotar ({h['flexible']:%d-%m-%Y}) la prima promedió "
-            f"{h['prima_media']:+.2f}%, así que la lectura de hoy está {posicion}."
+            f"{h['prima_media']:+.1f}% y casi siempre estuvo entre {h['prima_media'] - h['prima_desvio']:+.1f}% y "
+            f"{h['prima_media'] + h['prima_desvio']:+.1f}%, así que la lectura de hoy está {posicion}."
         )
 
     nivel_z = "alto" if u["z_anual"] >= 1 else "bajo" if u["z_anual"] <= -1 else "normal"
@@ -698,7 +702,7 @@ def glosario(marco: pd.DataFrame) -> list[dict]:
             nivel_tendencia, _divergente(u["tendencia"], 1.0),
         ),
         entrada(
-            "precio", "Tipo de cambio digital", f"Bs {u['digital']:.2f}", f"oficial Bs {u['oficial']:.2f}",
+            "precio", "Tipo de cambio digital", f"Bs {u['digital']:.2f}", f"para comprar; vender paga Bs {u['compra']:.2f}",
             "El precio del dólar en el mercado digital boliviano: lo que paga quien compra dólares fuera del "
             "circuito oficial. Todos los demás indicadores se calculan a partir de esta serie.",
             "Es un precio en bolivianos por dólar: sube si el dólar se encarece y baja si se abarata.",
@@ -721,7 +725,8 @@ def glosario(marco: pd.DataFrame) -> list[dict]:
             "suavizan el ruido diario y muestran la dirección de fondo.",
             "Precio sobre las tres medias y ordenadas de la más rápida arriba a la más lenta abajo es tendencia "
             "de fondo alcista; el orden inverso, bajista. Cuando se mezclan, el mercado está en transición.",
-            f"Hoy la tendencia de fondo es {orden}.",
+            f"Hoy el fondo de largo plazo es {orden}. No es la tendencia que usa el consejo, que mira solo el "
+            "promedio de 50 días.",
         ),
         entrada(
             "percentil", "Posición dentro del último año", f"{u['percentil']:.0f} de 100",

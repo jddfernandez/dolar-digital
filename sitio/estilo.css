@@ -94,9 +94,8 @@ h1 .medida { color: var(--acento); transition: color .3s; }
 .tramo.futuro span { position: absolute; left: 7px; bottom: 6px; font-size: 11px; font-weight: 600; white-space: nowrap; color: color-mix(in srgb, var(--c) 62%, var(--tinta)); }
 .tramo.hoy { background: var(--acento); color: var(--sobre-acento); padding: 8px 10px; transition: flex-grow .7s var(--resorte), background .3s; }
 .tramo.hoy small { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
-.banda-pie { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-top: 12px; font-size: 13px; color: var(--tinta-2); }
+.banda-pie { margin-top: 12px; font-size: 14px; color: var(--tinta-2); }
 .banda-pie b { color: var(--tinta); font-weight: 600; }
-.banda-pie .despues { text-align: right; max-width: 15ch; }
 .monto-hoy { display: block; margin-bottom: 4px; font: 800 clamp(2rem, 9vw, 3rem)/1 var(--titular); letter-spacing: -.03em; color: var(--acento); transition: color .3s; }
 .equivale { margin-top: 14px; font-size: 14px; color: var(--tinta-2); }
 body[data-viejo] .heroe h1, body[data-viejo] .heroe .banda-caja, body[data-viejo] .heroe .equivale { opacity: .45; }
@@ -159,8 +158,8 @@ figcaption { font-size: 13px; color: var(--roca-tinta-2); max-width: 70ch; }
 .cifra strong { display: block; font: 800 clamp(2.1rem, 8vw, 2.9rem)/1 var(--titular); letter-spacing: -.03em; }
 .cifra span { display: block; margin-top: 6px; font-size: 14px; color: var(--roca-tinta-2); }
 .trimestres-caja { margin: 34px 0 0; }
-.trimestres { display: flex; align-items: stretch; gap: 8px; height: 190px; margin-top: 14px; }
-.trimestre { flex: 1; min-width: 0; display: grid; grid-template-rows: 1fr auto; gap: 6px; text-align: center; font-size: 12px; color: var(--roca-tinta-2); }
+.trimestres { display: flex; align-items: stretch; gap: 8px; height: 210px; margin-top: 14px; }
+.trimestre { flex: 1; min-width: 0; display: grid; grid-template-rows: 1fr auto; gap: 6px; text-align: center; font-size: 12px; line-height: 1.25; color: var(--roca-tinta-2); }
 .trimestre-area { position: relative; }
 .trimestre-barra { position: absolute; left: 12%; right: 12%; border-radius: 6px 6px 2px 2px; background: var(--verde); transform-origin: center bottom; }
 .trimestre-barra.negativa { border-radius: 2px 2px 6px 6px; background: var(--fucsia); transform-origin: center top; }

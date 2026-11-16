@@ -69,12 +69,10 @@
       <div>
         <section class="banda-caja" aria-label="Cómo repartir el monto">
           <div class="banda" id="banda"></div>
-          <div class="banda-pie">
-            <div><strong class="monto-hoy" id="monto-hoy"></strong><span id="banda-hoy"></span></div>
-            <span class="despues">Los siguientes se deciden ese día</span>
-          </div>
+          <div class="banda-pie"><strong class="monto-hoy" id="monto-hoy"></strong><p id="banda-hoy"></p></div>
         </section>
         <p class="equivale" id="equivale"></p>
+        <p class="pista">Los tramos siguientes se calculan igual el día que toquen. Lo que hoy no se cambia pasa a ellos, y el último completa el monto.</p>
       </div>
     </div>
   </section>
@@ -185,8 +183,9 @@
     <ul class="limites" id="limites"></ul>
 
     <details class="tecnico">
-      <summary>Las lecturas clásicas que se descartaron</summary>
-      <p>El puntaje de sobrecompra se puede leer de tres maneras: vender cuando está alto (reversión), esperar a que el precio confirme el giro (tendencia) o comprar cuando está alto (momentum). Cada celda muestra el porcentaje de señales que acertaron la dirección y, debajo, el retorno medio a favor de la señal. La primera y la tercera son la misma regla con el signo cambiado, y todas se apoyan en muy pocos episodios independientes.</p>
+      <summary>Las señales de «compra ahora» y «vende ahora» que se descartaron</summary>
+      <p>El puntaje de sobrecompra se puede usar como señal de tres maneras: vender cuando está alto (reversión), esperar a que el precio confirme el giro, o comprar cuando está alto (momentum). Cada celda muestra el porcentaje de señales que acertaron la dirección y, debajo, cuánto se movió el precio a favor de la señal.</p>
+      <p>La tercera apunta hacia el mismo lado que la regla de esta página, y por eso acierta más. Pero como señal de «todo ahora» se apoya en muy pocos episodios independientes (columna «Episodios»): no alcanza para jugarse el monto completo a una sola fecha. La página usa esa misma idea solo para graduar el tamaño de cada tramo.</p>
       <div class="tabla-caja"><table id="tabla-lecturas"></table></div>
       <p>El RSI como regla aislada, según la ventana y las bandas. «Acierta» es el porcentaje de veces que el precio se movió en la dirección que la lectura de reversión anticipaba.</p>
       <div class="tabla-caja"><table id="tabla-rsi"></table></div>
