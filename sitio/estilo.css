@@ -77,6 +77,25 @@ h1 .medida { color: var(--acento); transition: color .3s; }
 .razon { max-width: 46ch; margin-top: 22px; font-size: 17px; color: var(--tinta-2); }
 .razon b { color: var(--tinta); font-weight: 600; }
 
+/* La regla: tres zonas, los dos precios que las separan y dónde está el dólar hoy. */
+.regla { margin-top: 30px; padding-top: 34px; position: relative; }
+.regla-zonas { display: grid; grid-template-columns: 1fr 2fr 1fr; gap: 4px; }
+.regla-zonas span { display: grid; place-items: center; min-height: 54px; padding: 6px 8px; border-radius: 10px; text-align: center; font-size: 14px; font-weight: 600; line-height: 1.15; color: var(--tinta-2); background: color-mix(in srgb, var(--tinta-2) 12%, transparent); transition: background .4s, color .4s; }
+.regla-zonas span[aria-current="true"] { background: var(--acento); color: var(--sobre-acento); }
+.regla-marca { position: absolute; top: 0; height: 28px; width: 2px; margin-left: -1px; background: var(--tinta); border-radius: 2px; transition: left 1s var(--resorte); z-index: 1; pointer-events: none; }
+.regla-marca::after { content: ""; position: absolute; left: -5px; bottom: -3px; border: 6px solid transparent; border-top-color: var(--tinta); border-bottom: 0; }
+.regla-marca span { position: absolute; top: 0; left: 8px; white-space: nowrap; font-size: 13px; font-weight: 600; line-height: 1.2; }
+.regla-marca.derecha span { left: auto; right: 8px; }
+.regla-limites { position: relative; height: 34px; margin-top: 8px; font-size: 12px; color: var(--tinta-2); }
+.regla-limites span { position: absolute; top: 0; transform: translateX(-50%); text-align: center; line-height: 1.25; white-space: nowrap; }
+.regla-limites b { display: block; color: var(--tinta); font-weight: 600; font-variant-numeric: tabular-nums; }
+.antecedente { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--linea); font-size: 15px; color: var(--tinta-2); }
+.antecedente b { color: var(--tinta); font-weight: 600; }
+.antecedente .proporcion-barra { margin: 12px 0 10px; }
+.antecedente .proporcion-barra i:last-child { background: color-mix(in srgb, var(--tinta-2) 24%, transparent); }
+.atajo { margin-top: 28px; font-size: 15px; font-weight: 600; }
+.atajo a { color: var(--tinta); text-underline-offset: 4px; text-decoration-color: var(--acento); text-decoration-thickness: 2px; }
+
 .calculadora { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 10px; margin-top: 30px; font-size: 17px; }
 .junto { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
 .campo { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; background: var(--superficie); border: 1px solid var(--linea); border-radius: 12px; font-weight: 600; }
@@ -98,7 +117,7 @@ h1 .medida { color: var(--acento); transition: color .3s; }
 .banda-pie b { color: var(--tinta); font-weight: 600; }
 .monto-hoy { display: block; margin-bottom: 4px; font: 800 clamp(2rem, 9vw, 3rem)/1 var(--titular); letter-spacing: -.03em; color: var(--acento); transition: color .3s; }
 .equivale { margin-top: 14px; font-size: 14px; color: var(--tinta-2); }
-body[data-viejo] .heroe h1, body[data-viejo] .heroe .banda-caja, body[data-viejo] .heroe .equivale { opacity: .45; }
+body[data-viejo] .heroe h1, body[data-viejo] .heroe .regla, body[data-viejo] .heroe .antecedente { opacity: .45; }
 
 /* ---------- 2 · Por qué: cielo, montaña y roca ---------- */
 .escena { position: relative; display: flex; flex-direction: column; min-height: min(92svh, 760px); overflow: hidden; color: var(--cielo-tinta);
@@ -137,6 +156,9 @@ body[data-viejo] .heroe h1, body[data-viejo] .heroe .banda-caja, body[data-viejo
 .proporcion-barra i { display: block; border-radius: 6px; transform-origin: left center; }
 .proporcion-barra i:first-child { background: var(--c); }
 .proporcion-barra i:last-child { background: rgba(255, 255, 255, .14); }
+.proporciones.doble .proporcion-barra i:last-child { background: var(--baja); }
+.proporcion[aria-current="true"] .proporcion-rotulo span::after { content: "hoy"; margin-left: 8px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--roca); background: var(--roca-tinta); }
+.leyenda-barras { margin-top: 14px; font-size: 13px; }
 
 .cinta-caja { margin: 34px 0 0; }
 .cinta { display: flex; height: 44px; border-radius: 8px; overflow: hidden; background: rgba(255, 255, 255, .08); }
@@ -153,23 +175,13 @@ figcaption { font-size: 13px; color: var(--roca-tinta-2); max-width: 70ch; }
 .clave.baja { background: var(--baja); }
 .clave.quieto { background: rgba(255, 255, 255, .28); }
 
-.cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-top: 26px; }
-.cifra { padding: 16px 18px; border-radius: 14px; background: rgba(255, 255, 255, .06); border: 1px solid var(--roca-linea); }
-.cifra strong { display: block; font: 800 clamp(2.1rem, 8vw, 2.9rem)/1 var(--titular); letter-spacing: -.03em; }
-.cifra span { display: block; margin-top: 6px; font-size: 14px; color: var(--roca-tinta-2); }
-.trimestres-caja { margin: 34px 0 0; }
-.trimestres { display: flex; align-items: stretch; gap: 8px; height: 210px; margin-top: 14px; }
-.trimestre { flex: 1; min-width: 0; display: grid; grid-template-rows: 1fr auto; gap: 6px; text-align: center; font-size: 12px; line-height: 1.25; color: var(--roca-tinta-2); }
-.trimestre-area { position: relative; }
-.trimestre-barra { position: absolute; left: 12%; right: 12%; border-radius: 6px 6px 2px 2px; background: var(--verde); transform-origin: center bottom; }
-.trimestre-barra.negativa { border-radius: 2px 2px 6px 6px; background: var(--fucsia); transform-origin: center top; }
-.trimestre-valor { position: absolute; left: 0; right: 0; font-weight: 600; color: var(--roca-tinta); }
-.trimestre-cero { position: absolute; left: 0; right: 0; height: 1px; background: var(--roca-linea); }
 .limite { margin-top: 26px; padding-top: 16px; border-top: 1px solid var(--roca-linea); font-size: 14px; }
 
 /* ---------- 3 y 4 · Explorar y método ---------- */
 .bloque { padding-top: 72px; padding-bottom: 24px; }
 .entrada { max-width: 62ch; margin-top: 12px; color: var(--tinta-2); }
+.entrada a { color: var(--tinta); text-underline-offset: 3px; text-decoration-color: var(--acento); }
+#prueba-texto { margin-top: 28px; }
 .controles { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: 24px; }
 .fichas { display: flex; flex-wrap: wrap; gap: 6px; }
 .fichas button { border: 1px solid var(--linea); background: var(--superficie); padding: 7px 12px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--tinta-2); cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
@@ -206,10 +218,7 @@ figcaption { font-size: 13px; color: var(--roca-tinta-2); max-width: 70ch; }
 .lectura dl { display: grid; grid-template-columns: 1fr auto; gap: 6px 14px; margin: 14px 0 0; padding-top: 14px; border-top: 1px solid var(--linea); font-size: 14px; }
 .lectura dt { color: var(--tinta-2); }
 .lectura dd { margin: 0; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
-.lectura dd.gana { color: var(--positivo); }
 .lectura .nota { margin-top: 12px; font-size: 13px; color: var(--tinta-2); }
-.lectura .plan-titulo { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--linea); font-size: 13px; font-weight: 600; }
-.lectura .plan-titulo + dl { margin-top: 8px; padding-top: 0; border-top: 0; }
 
 .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; margin-top: 22px; }
 .tarjeta { padding: 14px 16px; border-radius: 14px; background: var(--superficie); border: 1px solid var(--linea); border-top: 4px solid var(--nivel, var(--quieto)); }
@@ -258,12 +267,17 @@ tr.separador td { font-size: 12px; font-weight: 600; color: var(--tinta-2); back
   .pagina { padding-left: 40px; padding-right: 40px; }
   .perfil { margin: 24px 0 26px; }
   /* El titular también mira el alto: en una laptop la respuesta completa cabe sin desplazarse. */
-  h1 { font-size: clamp(3.4rem, min(7.4vw, 13.5vh), 6.6rem); }
+  h1 { font-size: clamp(3.4rem, min(6.4vw, 13.5vh), 6rem); }
   h1 .medida { white-space: nowrap; }
   .dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 56px; align-items: start; margin-top: 26px; }
-  .dos .razon { margin-top: 0; font-size: 18px; }
+  .dos .razon { font-size: 18px; }
+  .heroe .dos { margin-top: 0; }
+  .heroe .regla { margin-top: 28px; }
   .dos .calculadora { margin-top: 22px; }
   .dos .banda-caja { margin-top: 0; }
+  .dos .equivale { margin-top: 18px; font-size: 15px; }
+  #por-partes .dos { margin-top: 30px; }
+  #por-partes .calculadora { margin-top: 0; }
   .banda { height: 104px; }
   .escena-texto { padding-top: 64px; }
   .escena .razon { font-size: 18px; }
@@ -290,10 +304,7 @@ tr.separador td { font-size: 12px; font-weight: 600; color: var(--tinta-2); back
   .paso.visto .proporcion-barra i, .paso.visto .cinta { transform: none; }
   .paso .proporcion:nth-child(2) i { transition-delay: .15s; }
   .paso .cinta { transition-delay: .3s; transition-duration: 1.4s; }
-  .paso .trimestre-barra { transform: scaleY(0); transition: transform .8s var(--resorte); transition-delay: calc(var(--n) * 70ms + 150ms); }
-  .paso.visto .trimestre-barra { transform: none; }
-  .paso .trimestre-valor { opacity: 0; transition: opacity .4s ease; transition-delay: calc(var(--n) * 70ms + 700ms); }
-  .paso.visto .trimestre-valor { opacity: 1; }
+  .paso .proporcion:nth-child(3) i { transition-delay: .3s; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

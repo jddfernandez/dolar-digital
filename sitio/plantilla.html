@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Dólar digital Bolivia: cuánto cambiar hoy</title>
-<meta name="description" content="Qué tamaño de tramo conviene cambiar hoy, según la tendencia del dólar digital en Bolivia. Para quien tiene dólares y para quien tiene bolivianos. Se actualiza todos los días.">
+<title>Dólar digital Bolivia: ¿vender, comprar o esperar?</title>
+<meta name="description" content="Si hoy conviene vender dólares, comprarlos o esperar, según la tendencia del dólar digital en Bolivia. Para quien tiene dólares y para quien tiene bolivianos. Se actualiza todos los días.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_BO">
-<meta property="og:title" content="Dólar digital Bolivia: cuánto cambiar hoy">
-<meta property="og:description" content="Qué tamaño de tramo conviene cambiar hoy, para quien tiene dólares y para quien tiene bolivianos. Se actualiza todos los días.">
+<meta property="og:title" content="Dólar digital Bolivia: ¿vender, comprar o esperar?">
+<meta property="og:description" content="Si hoy conviene vender dólares, comprarlos o esperar. Para quien tiene dólares y para quien tiene bolivianos. Se actualiza todos los días.">
 <meta name="theme-color" content="#f6f5fb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14111d" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -32,6 +32,7 @@
     <a href="#hoy">Hoy</a>
     <a href="#porque">Por qué</a>
     <a href="#otro-dia">Otro día</a>
+    <a href="#por-partes">Por partes</a>
     <a href="#metodo">Método</a>
   </div>
 </nav>
@@ -46,35 +47,24 @@
     </div>
 
     <p class="aviso" id="aviso" hidden></p>
-    <p class="ante" id="ante">Hoy conviene</p>
-    <h1 id="titular" aria-live="polite"></h1>
-
     <div class="dos">
       <div>
+        <p class="ante" id="ante">Hoy</p>
+        <h1 id="titular" aria-live="polite"></h1>
         <p class="razon" id="razon"></p>
-        <div class="calculadora">
-          <span>Quiero cambiar</span>
-          <label class="campo"><span id="moneda">$us</span><input id="monto" inputmode="numeric" autocomplete="off" aria-label="Monto a cambiar"></label>
-          <span class="junto">en
-            <label class="campo"><select id="tramos" aria-label="Cantidad de tramos">
-              <option>2</option><option>3</option><option>4</option><option>5</option><option selected>6</option><option>8</option><option>10</option><option>12</option>
-            </select></label> tramos,</span>
-          <span class="junto">uno por
-            <label class="campo"><select id="paso" aria-label="Cada cuánto">
-              <option value="7">semana</option><option value="15">quincena</option><option value="30" selected>mes</option>
-            </select></label></span>
-        </div>
-        <p class="pista">Si ya empezaste, pon lo que te falta cambiar y los tramos que te quedan.</p>
+        <p class="equivale" id="equivale"></p>
       </div>
       <div>
-        <section class="banda-caja" aria-label="Cómo repartir el monto">
-          <div class="banda" id="banda"></div>
-          <div class="banda-pie"><strong class="monto-hoy" id="monto-hoy"></strong><p id="banda-hoy"></p></div>
-        </section>
-        <p class="equivale" id="equivale"></p>
-        <p class="pista">Los tramos siguientes se calculan igual el día que toquen. Lo que hoy no se cambia pasa a ellos, y el último completa el monto.</p>
+        <div class="regla" id="regla" role="img">
+          <div class="regla-marca" id="regla-marca"><span id="regla-precio"></span></div>
+          <div class="regla-zonas" id="regla-zonas"></div>
+          <div class="regla-limites" id="regla-limites"></div>
+        </div>
+        <p class="pista" id="cambia"></p>
+        <div class="antecedente" id="antecedente"></div>
       </div>
     </div>
+    <p class="atajo"><a href="#por-partes">¿Es un monto grande? Se puede cambiar por partes</a></p>
   </section>
 
   <!-- 2 · Por qué: el cielo y la montaña dicen la tendencia; debajo, la evidencia -->
@@ -115,13 +105,10 @@
         </article>
 
         <article class="paso" data-revela>
-          <h3>Cuánto mejora el precio</h3>
-          <p id="prueba-texto"></p>
-          <div class="cifras" id="cifras"></div>
-          <figure class="trimestres-caja">
-            <figcaption>Ventaja de la regla según el trimestre en que empezó el plan</figcaption>
-            <div class="trimestres" id="trimestres"></div>
-          </figure>
+          <h3>Qué pasó un mes después</h3>
+          <p id="despues-texto"></p>
+          <div class="proporciones doble" id="despues"></div>
+          <p class="leyenda-barras"><span class="clave sube"></span>más caro un mes después <span class="clave baja"></span>más barato</p>
           <p class="limite" id="limite"></p>
         </article>
       </div>
@@ -131,7 +118,7 @@
   <!-- 3 · Explorar -->
   <section id="otro-dia" class="pagina bloque">
     <h2>Volver a cualquier día</h2>
-    <p class="entrada">Arrastra sobre el gráfico para ver qué habría aconsejado la página ese día y cómo le fue a quien le hizo caso.</p>
+    <p class="entrada">Arrastra sobre el gráfico para ver qué habría respondido la página ese día y qué pasó después.</p>
 
     <div class="controles">
       <div class="fichas" role="group" aria-label="Período" id="rangos">
@@ -161,13 +148,48 @@
     </div>
 
     <h3>Los indicadores, uno por uno</h3>
-    <p class="entrada">Solo el primero mueve el consejo. Los demás describen el precio, y en esta serie ninguno anticipó hacia dónde iba.</p>
+    <p class="entrada">Solo el primero mueve la respuesta. Los demás describen el precio, y en esta serie ninguno anticipó hacia dónde iba.</p>
     <div class="rejilla" id="indicadores"></div>
   </section>
 
-  <!-- 4 · Método y límites -->
+  <!-- 4 · Para montos grandes: repartir -->
+  <section id="por-partes" class="pagina bloque">
+    <h2>Cambiar por partes</h2>
+    <p class="entrada" id="partes-texto"></p>
+    <div class="dos">
+      <div>
+        <div class="calculadora">
+          <span>Quiero cambiar</span>
+          <label class="campo"><span id="moneda">$us</span><input id="monto" inputmode="numeric" autocomplete="off" aria-label="Monto a cambiar"></label>
+          <span class="junto">en
+            <label class="campo"><select id="tramos" aria-label="Cantidad de tramos">
+              <option>2</option><option>3</option><option>4</option><option>5</option><option selected>6</option><option>8</option><option>10</option><option>12</option>
+            </select></label> tramos,</span>
+          <span class="junto">uno por
+            <label class="campo"><select id="paso" aria-label="Cada cuánto">
+              <option value="7">semana</option><option value="15">quincena</option><option value="30" selected>mes</option>
+            </select></label></span>
+        </div>
+        <p class="pista">Si ya empezaste, pon lo que te falta cambiar y los tramos que te quedan.</p>
+      </div>
+      <div>
+        <section class="banda-caja" aria-label="Cómo repartir el monto">
+          <div class="banda" id="banda"></div>
+          <div class="banda-pie"><strong class="monto-hoy" id="monto-hoy"></strong><p id="banda-hoy"></p></div>
+        </section>
+        <p class="pista">Las partes siguientes se calculan igual el día que toquen. Lo que hoy no se cambia pasa a ellas, y la última completa el monto.</p>
+      </div>
+    </div>
+    <p class="entrada" id="prueba-texto"></p>
+  </section>
+
+  <!-- 5 · Método y límites -->
   <section id="metodo" class="pagina bloque">
     <h2>Cómo se probó</h2>
+    <p class="entrada" id="metodo-directo"></p>
+    <div class="tabla-caja"><table id="tabla-despues"></table></div>
+
+    <h3>El reparto por partes</h3>
     <p class="entrada" id="metodo-texto"></p>
     <div class="tabla-caja"><table id="tabla-particiones"></table></div>
 
@@ -183,9 +205,9 @@
     <ul class="limites" id="limites"></ul>
 
     <details class="tecnico">
-      <summary>Las señales de «compra ahora» y «vende ahora» que se descartaron</summary>
+      <summary>Las señales por puntaje de sobrecompra, que no se usan</summary>
       <p>El puntaje de sobrecompra se puede usar como señal de tres maneras: vender cuando está alto (reversión), esperar a que el precio confirme el giro, o comprar cuando está alto (momentum). Cada celda muestra el porcentaje de señales que acertaron la dirección y, debajo, cuánto se movió el precio a favor de la señal.</p>
-      <p>La tercera apunta hacia el mismo lado que la regla de esta página, y por eso acierta más. Pero como señal de «todo ahora» se apoya en muy pocos episodios independientes (columna «Episodios»): no alcanza para jugarse el monto completo a una sola fecha. La página usa esa misma idea solo para graduar el tamaño de cada tramo.</p>
+      <p>La tercera apunta hacia el mismo lado que la respuesta de esta página, y por eso acierta más. Pero solo dispara en los extremos y se apoya en muy pocos episodios independientes (columna «Episodios»). La página usa la misma idea con la tendencia de todos los días, y muestra sus aciertos y sus errores.</p>
       <div class="tabla-caja"><table id="tabla-lecturas"></table></div>
       <p>El RSI como regla aislada, según la ventana y las bandas. «Acierta» es el porcentaje de veces que el precio se movió en la dirección que la lectura de reversión anticipaba.</p>
       <div class="tabla-caja"><table id="tabla-rsi"></table></div>

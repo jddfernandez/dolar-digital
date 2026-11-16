@@ -1,11 +1,13 @@
-# Dólar digital Bolivia: cuánto cambiar hoy
+# Dólar digital Bolivia: ¿vender, comprar o esperar?
 
-Una página que dice qué tamaño de tramo conviene cambiar hoy, para quien tiene
-dólares y para quien tiene bolivianos, y deja explorar por qué.
+Una página que dice si hoy conviene cambiar o esperar, para quien tiene dólares
+y para quien tiene bolivianos, y deja explorar por qué.
 
-No predice el precio. Reparte una operación ya decidida en varios tramos y
-agranda o achica el de hoy según la tendencia: si el dólar viene subiendo, quien
-vende va despacio y quien compra se apura; si viene bajando, al revés.
+No predice el precio. Mira la tendencia y muestra qué pasó más veces en días
+parecidos: si el dólar viene subiendo, a quien tiene dólares le conviene esperar
+y a quien tiene bolivianos, comprar ya; si viene bajando, al revés; sin
+tendencia, no toma partido. Para montos grandes ofrece repartir el cambio en
+varios tramos.
 
 ## Usarla en tu computadora
 
@@ -50,12 +52,14 @@ navegador no recalcula ningún indicador.
 
 ## La regla, en dos líneas
 
-Tendencia = distancia del precio a su promedio exponencial de 50 días, saturada
-en ±2%. El tramo de hoy es `(saldo ÷ tramos que quedan) × peso`, con un peso
-entre 0,5 y 1,5; el último tramo liquida el saldo.
+Tendencia = distancia del precio a su promedio exponencial de 50 días. Más de 1%
+por encima, el dólar viene subiendo; más de 1% por debajo, bajando. La respuesta
+sale de ahí. Al repartir por tramos, el de hoy es `(saldo ÷ tramos que quedan) ×
+peso`, con un peso entre 0,5 y 1,5; el último tramo liquida el saldo.
 
-Se probó ejecutándola como lo haría una persona, empezando un plan cada día de
-la historia y comparando contra cambiar partes iguales. Los resultados, sus
+La respuesta se probó comparando el precio de cada día con el de 7, 15 y 30 días
+después, según la tendencia de ese día. El reparto, empezando un plan cada día
+de la historia y comparando contra cambiar partes iguales. Los resultados, sus
 variantes y sus límites están en la sección «Método» de la página.
 
 ## Fuente y aviso

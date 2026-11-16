@@ -1,8 +1,8 @@
-"""Dólar digital en Bolivia: qué tamaño de tramo conviene cambiar hoy.
+"""Dólar digital en Bolivia: si hoy conviene vender, comprar o esperar.
 
-Descarga la cotización, calcula los indicadores, valida la regla de tramos por
-tendencia y arma la página. Este módulo es la única fuente de números: la página
-solo dibuja lo que sale de exportar().
+Descarga la cotización, calcula los indicadores, mide qué pasó después de cada
+tendencia, valida la regla de tramos y arma la página. Este módulo es la única
+fuente de números: la página solo dibuja lo que sale de exportar().
 
     python tc_digital_senales.py            # descarga, valida y genera publico/
     python tc_digital_senales.py --offline  # reusa el CSV en cache
@@ -52,6 +52,9 @@ UMBRAL_TENDENCIA = 0.5
 # Plan de referencia y combinaciones en las que se comprueba la regla.
 TRAMOS, PASO = 6, 30
 GRILLA_TRAMOS, GRILLA_PASOS = (3, 4, 6), (7, 15, 30)
+# Plazos a los que se mira qué pasó con el precio después de cada tendencia. El
+# último es el que la página cita en su respuesta.
+PLAZOS_DESPUES = (7, 15, 30)
 # Variantes con las que se contrasta la regla: otras medias para la tendencia y
 # la regla por percentil (caro en su historia -> vender más) a varias ventanas.
 MEDIAS_CONTRASTE = (20, 50, 100)
@@ -169,6 +172,11 @@ def inicio_flexible(marco: pd.DataFrame) -> pd.Timestamp | None:
 def tendencia(precio: pd.Series, media: int = MEDIA_TENDENCIA) -> pd.Series:
     """Distancia del precio a su EMA, de -1 (viene bajando) a +1 (viene subiendo)."""
     return ((precio / precio.ewm(span=media, adjust=False).mean() - 1) / ESCALA_TENDENCIA).clip(-1, 1)
+
+
+def estados(serie: pd.Series) -> np.ndarray:
+    """Clasifica cada valor de la tendencia: alcista, bajista o lateral."""
+    return np.where(serie >= UMBRAL_TENDENCIA, "alcista", np.where(serie <= -UMBRAL_TENDENCIA, "bajista", "lateral"))
 
 
 def indicadores(marco: pd.DataFrame) -> pd.DataFrame:
@@ -388,23 +396,55 @@ def contraste(marco: pd.DataFrame) -> list[dict]:
     return [{"regla": nombre, "parametro": valor, **_sintesis(marco, regla=regla)} for nombre, valor, regla in variantes]
 
 
+def despues(marco: pd.DataFrame, lado: str) -> dict:
+    """Qué pasó con el precio después de los días de cada tendencia: la evidencia de «cambiar hoy o esperar».
+
+    Compara cambiar hoy contra cambiar dentro de 7, 15 o 30 días. La tendencia es
+    la del cierre anterior y se opera al precio del día, como en plan(). Quien
+    vende mira el precio al que le pagan; quien compra, el que paga.
+    """
+    precio = marco["compra" if lado == "vende" else "digital"].to_numpy()
+    estado = estados(marco["tendencia"].shift(1))
+    n, mitad = len(marco), (CALENTAMIENTO + len(marco)) // 2
+    por_estado = {}
+
+    def media(valores: np.ndarray) -> float | None:
+        return float(valores.mean()) if len(valores) else None
+
+
+    for nombre in ("alcista", "lateral", "bajista"):
+        filas = []
+        for dias in PLAZOS_DESPUES:
+            i = np.arange(CALENTAMIENTO, n - dias)
+            i = i[estado[i] == nombre]
+            if not len(i):
+                continue
+            cambio = (precio[i + dias] / precio[i] - 1) * 100
+            filas.append({
+                "dias": dias, "n": len(i), "media": media(cambio), "mediana": float(np.median(cambio)),
+                "sube": float((cambio > 0).mean()), "si_sube": media(cambio[cambio > 0]), "si_baja": media(cambio[cambio < 0]),
+                "mitades": [media(cambio[i < mitad]), media(cambio[i >= mitad])],
+                "minimo": float(cambio.min()), "maximo": float(cambio.max()),
+            })
+        por_estado[nombre] = filas
+    return {"plazo": PLAZOS_DESPUES[-1], "por_estado": por_estado}
+
+
 def tamano(peso: float) -> str:
     return "chico" if peso <= 1 - AMPLITUD * UMBRAL_TENDENCIA else "grande" if peso >= 1 + AMPLITUD * UMBRAL_TENDENCIA else "normal"
 
 
 def veredicto(marco: pd.DataFrame) -> dict:
-    """Qué tamaño de tramo conviene hoy a quien vende y a quien compra dólares."""
+    """Qué conviene hoy a quien tiene dólares y a quien tiene bolivianos: cambiar ahora, esperar o da lo mismo."""
     u = marco.iloc[-1]
-    s = float(u["tendencia"])
-    estado = "alcista" if s >= UMBRAL_TENDENCIA else "bajista" if s <= -UMBRAL_TENDENCIA else "lateral"
-    estados = np.where(marco["tendencia"] >= UMBRAL_TENDENCIA, 1, np.where(marco["tendencia"] <= -UMBRAL_TENDENCIA, -1, 0))
-    racha = int((estados[::-1] == estados[-1]).argmin()) or len(estados)
+    todos = estados(marco["tendencia"])
+    estado = str(todos[-1])
+    racha = int((todos[::-1] == estado).argmin()) or len(todos)
     lejos = f"{abs(u['distancia']):.1f}%".replace(".", ",")
-    resultado = {"tendencia": s, "estado": estado, "racha_dias": racha, "contexto": CONTEXTOS[estado].replace("{lejos}", lejos)}
+    resultado = {"tendencia": float(u["tendencia"]), "estado": estado, "racha_dias": racha, "contexto": CONTEXTOS[estado].replace("{lejos}", lejos)}
     for lado, columna in (("vende", "peso_venta"), ("compra", "peso_compra")):
         peso = float(u[columna])
-        titular, razon = TITULARES[lado][tamano(peso)]
-        resultado[lado] = {"peso": peso, "tamano": tamano(peso), "titular": titular, "razon": razon}
+        resultado[lado] = {**RESPUESTAS[lado][estado], "peso": peso, "tamano": tamano(peso)}
     return resultado
 
 
@@ -415,16 +455,30 @@ CONTEXTOS = {
     "bajista": f"El dólar viene bajando: está {{lejos}} por debajo de su promedio de {MEDIA_TENDENCIA} días.",
     "lateral": f"El dólar no muestra una tendencia clara: está a {{lejos}} de su promedio de {MEDIA_TENDENCIA} días.",
 }
-TITULARES = {
+
+
+def _respuesta(accion: str, lineas: tuple[str, str], pasado: str, razon: str) -> dict:
+    return {"accion": accion, "lineas": list(lineas), "pasado": pasado, "razon": razon}
+
+
+# La respuesta directa, por perfil y por tendencia. «lineas» es el titular en dos
+# renglones; «pasado», la misma frase para un día que ya pasó.
+RESPUESTAS = {
     "vende": {
-        "chico": ("Vender menos de lo que toca", "En este mercado las subidas suelen continuar: quien vende de a poco alcanza precios más altos."),
-        "normal": ("Vender lo que toca", "Sin tendencia clara no hay motivo para adelantar ni para frenar las ventas."),
-        "grande": ("Vender más de lo que toca", "En este mercado las bajadas suelen continuar: conviene vender antes de que baje más."),
+        "alcista": _respuesta("esperar", ("Conviene", "esperar"), "convenía esperar para vender",
+                              "Aquí las subidas suelen continuar: la mayoría de las veces, quien esperó para vender cobró más."),
+        "lateral": _respuesta("igual", ("Da lo mismo", "hoy o luego"), "daba lo mismo vender ese día o después",
+                              "Sin una tendencia clara, la historia no favorece ni a vender ya ni a esperar."),
+        "bajista": _respuesta("ahora", ("Conviene", "vender ahora"), "convenía vender cuanto antes",
+                              "Aquí las bajadas suelen continuar: la mayoría de las veces, quien esperó para vender cobró menos."),
     },
     "compra": {
-        "chico": ("Comprar menos de lo que toca", "En este mercado las bajadas suelen continuar: quien compra de a poco alcanza precios más bajos."),
-        "normal": ("Comprar lo que toca", "Sin tendencia clara no hay motivo para adelantar ni para frenar las compras."),
-        "grande": ("Comprar más de lo que toca", "En este mercado las subidas suelen continuar: conviene comprar antes de que suba más."),
+        "alcista": _respuesta("ahora", ("Conviene", "comprar ahora"), "convenía comprar cuanto antes",
+                              "Aquí las subidas suelen continuar: la mayoría de las veces, quien esperó para comprar pagó más."),
+        "lateral": _respuesta("igual", ("Da lo mismo", "hoy o luego"), "daba lo mismo comprar ese día o después",
+                              "Sin una tendencia clara, la historia no favorece ni a comprar ya ni a esperar."),
+        "bajista": _respuesta("esperar", ("Conviene", "esperar"), "convenía esperar para comprar",
+                              "Aquí las bajadas suelen continuar: la mayoría de las veces, quien esperó para comprar pagó menos."),
     },
 }
 
@@ -576,13 +630,11 @@ def persistencia(marco: pd.DataFrame) -> dict:
     cambio = cerrado["digital"].diff()
     hoy, manana = cambio.iloc[1:-1].to_numpy(), cambio.iloc[2:].to_numpy()
     sube, baja = hoy > 0, hoy < 0
-    estado = pd.Series(
-        np.where(cerrado["tendencia"] >= UMBRAL_TENDENCIA, "alcista", np.where(cerrado["tendencia"] <= -UMBRAL_TENDENCIA, "bajista", "lateral"))
-    ).iloc[CALENTAMIENTO:]
+    estado = pd.Series(estados(cerrado["tendencia"])).iloc[CALENTAMIENTO:]
     rachas = estado.groupby((estado != estado.shift()).cumsum()).agg(["first", "size"])
     duracion = {
         e: {"cantidad": int((rachas["first"] == e).sum()), "mediana": float(rachas.loc[rachas["first"] == e, "size"].median())}
-        for e in ("alcista", "bajista")
+        for e in ("alcista", "lateral", "bajista")
         if (rachas["first"] == e).any()
     }
     return {
@@ -864,6 +916,9 @@ def exportar(marco: pd.DataFrame) -> dict:
                           > 3 * marco["digital"].pct_change().iloc[-61:-1].std()),
             "minimo_anual": anual.min(),
             "maximo_anual": anual.max(),
+            # Precios a los que la respuesta cambiaría: el promedio más y menos el umbral de tendencia.
+            "umbral_alza": u[f"ema{MEDIA_TENDENCIA}"] * (1 + ESCALA_TENDENCIA * UMBRAL_TENDENCIA),
+            "umbral_baja": u[f"ema{MEDIA_TENDENCIA}"] * (1 - ESCALA_TENDENCIA * UMBRAL_TENDENCIA),
         },
         "veredicto": veredicto(marco),
         "regla": {
@@ -871,6 +926,7 @@ def exportar(marco: pd.DataFrame) -> dict:
             "umbral": UMBRAL_TENDENCIA, "tramos": TRAMOS, "paso": PASO, "calentamiento": CALENTAMIENTO,
         },
         "validacion": {
+            "despues": {lado: despues(marco, lado) for lado in ("vende", "compra")},
             "vende": planes["vende"],
             "compra": planes["compra"],
             "grilla": robustez(marco),
@@ -883,7 +939,7 @@ def exportar(marco: pd.DataFrame) -> dict:
                                                 "bb_inf", "tendencia", "peso_venta", "peso_compra")},
             **{c: _serie(marco, c, 2) for c in ("distancia", "rsi", "rsi_largo", "percentil", "prima", "score", "score_largo")},
         },
-        "textos": {"contextos": CONTEXTOS, "titulares": TITULARES},
+        "textos": {"contextos": CONTEXTOS, "respuestas": RESPUESTAS},
         "indicadores": glosario(marco),
         "hallazgos": hallazgos(marco),
         "lecturas": {columna: comparacion(marco, columna) for columna in ("score", "score_largo")},
@@ -919,10 +975,17 @@ def resumen(datos: dict) -> str:
     for lado, quien in (("vende", "Tengo dólares   "), ("compra", "Tengo bolivianos")):
         d = val[lado]
         lineas.append(
-            f"{quien}: {v[lado]['titular']} ({v[lado]['peso']:.2f}x)  |  validación {d['tramos']} tramos cada "
+            f"{quien}: {' '.join(v[lado]['lineas'])}  |  por tramos {v[lado]['peso']:.2f}x, {d['tramos']} cada "
             f"{d['paso']}d: {d['ventaja']:+.2f}% vs tramos iguales, {d['a_favor']:.0%} de {d['ventanas']} ventanas, "
             f"peor partición {min(p['ventaja'] for p in d['particiones']):+.2f}%"
         )
+    plazo = val["despues"]["vende"]["plazo"]
+    lineas += ["", f"Precio de venta {plazo} días después, según la tendencia del día:"]
+    for estado, filas in val["despues"]["vende"]["por_estado"].items():
+        f = next((f for f in filas if f["dias"] == plazo), None)
+        if f:
+            m1, m2 = (f"{m:+.1f}%" if m is not None else "s/d" for m in f["mitades"])
+            lineas.append(f"  {estado:8} {f['n']:>3} días: {f['media']:+.2f}% en promedio, más caro {f['sube']:.0%} de las veces (mitades {m1} / {m2})")
     return "\n".join(lineas)
 
 
@@ -984,10 +1047,15 @@ def test() -> None:
     assert (v_sube["estado"], v_sube["vende"]["tamano"], v_sube["compra"]["tamano"]) == ("alcista", "chico", "grande")
     assert (v_baja["estado"], v_baja["vende"]["tamano"], v_baja["compra"]["tamano"]) == ("bajista", "grande", "chico")
     assert (v_plano["estado"], v_plano["vende"]["tamano"], v_plano["compra"]["tamano"]) == ("lateral", "normal", "normal")
+    # La respuesta directa es espejo: lo que a uno le conviene esperar, al otro le conviene hacerlo ya.
+    assert (v_sube["vende"]["accion"], v_sube["compra"]["accion"]) == ("esperar", "ahora")
+    assert (v_baja["vende"]["accion"], v_baja["compra"]["accion"]) == ("ahora", "esperar")
+    assert (v_plano["vende"]["accion"], v_plano["compra"]["accion"]) == ("igual", "igual")
     assert v_sube["racha_dias"] >= 1
 
-    # En una tendencia sostenida la regla tiene que ganarle a los tramos iguales, para ambos lados.
-    for direccion in (0.02, -0.02):
+    # En una tendencia sostenida la regla tiene que ganarle a los tramos iguales, para ambos lados,
+    # y el precio tiene que quedar después del lado que la tendencia anunciaba.
+    for direccion, estado in ((0.02, "alcista"), (-0.02, "bajista")):
         serie = sintetica([10.0] * 400)
         serie["digital"] = [20.0 + direccion * i for i in range(len(serie))]
         tendido = indicadores(serie)
@@ -995,6 +1063,8 @@ def test() -> None:
             d = plan(tendido, lado)
             assert d["ventaja"] > 0 and d["a_favor"] == 1, f"La regla debe ganar en tendencia ({lado}, {direccion})"
             assert len(d["inicios"]["i"]) == d["ventanas"]
+            fila = despues(tendido, lado)["por_estado"][estado][-1]
+            assert fila["dias"] == PLAZOS_DESPUES[-1] and fila["sube"] == (direccion > 0), f"despues() no sigue la tendencia ({lado}, {estado})"
 
     # Una descarga rota no se publica.
     for roto, motivo in (
