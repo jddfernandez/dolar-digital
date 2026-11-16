@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import sys
 from datetime import date, datetime, timedelta, timezone
 from functools import partial
@@ -319,11 +320,11 @@ def plan(
     t["reparto"] = mejor * (t["iguales"] / t["de_una"] - 1) * 100
     mitad = len(t) // 2
     grupos = (
-        ("Todas las ventanas", t),
-        ("Ventanas en que el dólar subió", t[t["sube"]]),
-        ("Ventanas en que el dólar bajó", t[~t["sube"]]),
-        ("Primera mitad de la muestra", t.iloc[:mitad]),
-        ("Segunda mitad de la muestra", t.iloc[mitad:]),
+        ("Todos los planes", t),
+        ("Mientras el dólar subía", t[t["sube"]]),
+        ("Mientras el dólar bajaba", t[~t["sube"]]),
+        ("Primera mitad de la historia", t.iloc[:mitad]),
+        ("Segunda mitad de la historia", t.iloc[mitad:]),
     )
     periodo = cerrado["fecha"].iloc[t["i"]].dt.to_period("Q")
     por_trimestre = t["ventaja"].groupby(periodo.to_numpy()).mean()
@@ -557,12 +558,36 @@ def hallazgos(marco: pd.DataFrame) -> dict[str, float | None]:
         # Rachas de 20 días o más a un mismo lado de la media: la evidencia
         # realmente independiente detrás de la regla de tendencia.
         "rachas_largas": _rachas_largas(marco),
+        **persistencia(marco),
     }
 
 
 def _rachas_largas(marco: pd.DataFrame, minimo: int = 20) -> int:
     sobre = (marco["digital"] > marco[f"ema{MEDIA_TENDENCIA}"]).iloc[CALENTAMIENTO:]
     return int((sobre.groupby((sobre != sobre.shift()).cumsum()).size() >= minimo).sum())
+
+
+def persistencia(marco: pd.DataFrame) -> dict:
+    """Cuánto dura una dirección: la razón de fondo por la que seguir la tendencia funciona aquí."""
+    cerrado = marco.loc[~marco["preliminar"]]
+    cambio = cerrado["digital"].diff()
+    hoy, manana = cambio.iloc[1:-1].to_numpy(), cambio.iloc[2:].to_numpy()
+    sube, baja = hoy > 0, hoy < 0
+    estado = pd.Series(
+        np.where(cerrado["tendencia"] >= UMBRAL_TENDENCIA, "alcista", np.where(cerrado["tendencia"] <= -UMBRAL_TENDENCIA, "bajista", "lateral"))
+    ).iloc[CALENTAMIENTO:]
+    rachas = estado.groupby((estado != estado.shift()).cumsum()).agg(["first", "size"])
+    duracion = {
+        e: {"cantidad": int((rachas["first"] == e).sum()), "mediana": float(rachas.loc[rachas["first"] == e, "size"].median())}
+        for e in ("alcista", "bajista")
+        if (rachas["first"] == e).any()
+    }
+    return {
+        "repite_subida": float((manana[sube] > 0).mean()) if sube.any() else None,
+        "repite_bajada": float((manana[baja] < 0).mean()) if baja.any() else None,
+        "rachas": duracion,
+        "dias_por_estado": {e: float((estado == e).mean()) for e in ("alcista", "lateral", "bajista")} if len(estado) else {},
+    }
 
 
 # --- Glosario: una entrada por indicador ---------------------------------------
@@ -655,12 +680,14 @@ def glosario(marco: pd.DataFrame) -> list[dict]:
     )
 
     def entrada(id_, nombre, valor, pista, que_es, como_se_lee, hoy, nivel="normal", medidor=None):
-        return {"id": id_, "nombre": nombre, "valor": valor, "pista": pista, "que_es": que_es,
-                "como_se_lee": como_se_lee, "hoy": hoy, "nivel": nivel, "medidor": medidor}
+        # Los números se escriben con coma decimal, como se leen en Bolivia.
+        coma = lambda texto: re.sub(r"(?<=\d)\.(?=\d)", ",", texto)
+        return {"id": id_, "nombre": nombre, "valor": coma(valor), "pista": coma(pista), "que_es": coma(que_es),
+                "como_se_lee": coma(como_se_lee), "hoy": coma(hoy), "nivel": nivel, "medidor": medidor}
 
     return [
         entrada(
-            "tendencia", f"Tendencia (distancia a la EMA{MEDIA_TENDENCIA})", f"{u['distancia']:+.1f}%",
+            "tendencia", f"Tendencia: distancia al promedio de {MEDIA_TENDENCIA} días", f"{u['distancia']:+.1f}%",
             "es lo único que mueve el consejo de la página",
             f"Cuánto se alejó el precio de su promedio de los últimos {MEDIA_TENDENCIA} días, que da más peso "
             "a los días recientes. Dice si el dólar viene subiendo o bajando.",
@@ -826,6 +853,10 @@ def exportar(marco: pd.DataFrame) -> dict:
             "cambio_1d": _cambio(marco, 1),
             "cambio_7d": _cambio(marco, 7),
             "cambio_30d": _cambio(marco, 30),
+            # Un movimiento de más de tres veces lo habitual merece un aviso: suele ser una
+            # intervención o un dato que todavía se está acomodando.
+            "salto": bool(len(marco) > 61 and abs(marco["digital"].pct_change().iloc[-1])
+                          > 3 * marco["digital"].pct_change().iloc[-61:-1].std()),
             "minimo_anual": anual.min(),
             "maximo_anual": anual.max(),
         },

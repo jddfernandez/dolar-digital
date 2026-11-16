@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dólar digital Bolivia: cuánto cambiar hoy</title>
+<meta name="description" content="Qué tamaño de tramo conviene cambiar hoy, según la tendencia del dólar digital en Bolivia. Para quien tiene dólares y para quien tiene bolivianos. Se actualiza todos los días.">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="es_BO">
+<meta property="og:title" content="Dólar digital Bolivia: cuánto cambiar hoy">
+<meta property="og:description" content="Qué tamaño de tramo conviene cambiar hoy, para quien tiene dólares y para quien tiene bolivianos. Se actualiza todos los días.">
+<meta name="theme-color" content="#f6f5fb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14111d" media="(prefers-color-scheme: dark)">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Instrument+Sans:wght@400;500;600&display=swap" media="print" onload="this.media='all'">
+<style>
+/*__ESTILO__*/
+</style>
+</head>
+<body data-perfil="vende" data-estado="lateral">
+<noscript><p class="sin-js">Esta página necesita JavaScript para mostrar los datos. Ábrela en Chrome, Edge, Safari o Firefox.</p></noscript>
+<div class="aguayo" aria-hidden="true"></div>
+
+<header class="cabecera pagina">
+  <span class="marca"><b>Dólar digital</b> · Bolivia</span>
+  <span id="fecha"></span>
+</header>
+
+<nav class="indice" aria-label="Secciones">
+  <div class="pagina">
+    <a href="#hoy">Hoy</a>
+    <a href="#porque">Por qué</a>
+    <a href="#otro-dia">Otro día</a>
+    <a href="#metodo">Método</a>
+  </div>
+</nav>
+
+<main>
+  <!-- 1 · La respuesta -->
+  <section id="hoy" class="pagina heroe">
+    <div class="perfil" role="radiogroup" aria-label="¿Qué tienes para cambiar?">
+      <span class="pastilla" aria-hidden="true"></span>
+      <button type="button" role="radio" data-perfil="vende">Tengo dólares</button>
+      <button type="button" role="radio" data-perfil="compra">Tengo bolivianos</button>
+    </div>
+
+    <p class="aviso" id="aviso" hidden></p>
+    <p class="ante" id="ante">Hoy conviene</p>
+    <h1 id="titular" aria-live="polite"></h1>
+
+    <div class="dos">
+      <div>
+        <p class="razon" id="razon"></p>
+        <div class="calculadora">
+          <span>Quiero cambiar</span>
+          <label class="campo"><span id="moneda">$us</span><input id="monto" inputmode="numeric" autocomplete="off" aria-label="Monto a cambiar"></label>
+          <span class="junto">en
+            <label class="campo"><select id="tramos" aria-label="Cantidad de tramos">
+              <option>2</option><option>3</option><option>4</option><option>5</option><option selected>6</option><option>8</option><option>10</option><option>12</option>
+            </select></label> tramos,</span>
+          <span class="junto">uno por
+            <label class="campo"><select id="paso" aria-label="Cada cuánto">
+              <option value="7">semana</option><option value="15">quincena</option><option value="30" selected>mes</option>
+            </select></label></span>
+        </div>
+        <p class="pista">Si ya empezaste, pon lo que te falta cambiar y los tramos que te quedan.</p>
+      </div>
+      <div>
+        <section class="banda-caja" aria-label="Cómo repartir el monto">
+          <div class="banda" id="banda"></div>
+          <div class="banda-pie">
+            <div><strong class="monto-hoy" id="monto-hoy"></strong><span id="banda-hoy"></span></div>
+            <span class="despues">Los siguientes se deciden ese día</span>
+          </div>
+        </section>
+        <p class="equivale" id="equivale"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2 · Por qué: el cielo y la montaña dicen la tendencia; debajo, la evidencia -->
+  <section id="porque">
+    <div class="escena" data-revela>
+      <div class="pagina escena-texto">
+        <p class="ante">Por qué</p>
+        <h2 id="porque-titular"></h2>
+        <p class="razon" id="porque-texto"></p>
+        <div class="nivel" role="img" id="nivel">
+          <div class="tubo"><div class="burbuja" id="burbuja"></div></div>
+          <div class="nivel-rotulos"><span data-e="bajista">bajando</span><span data-e="lateral">sin tendencia</span><span data-e="alcista">subiendo</span></div>
+        </div>
+      </div>
+      <div class="paisaje" aria-hidden="true">
+        <svg viewBox="0 0 1000 400" preserveAspectRatio="none">
+          <defs><linearGradient id="roca" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3f47"/><stop offset="1" stop-color="#162228"/></linearGradient></defs>
+          <path class="promedio-area" id="p-area"/>
+          <path class="cresta" id="p-cresta"/>
+          <path class="promedio-linea" id="p-linea"/>
+        </svg>
+        <div class="marca-hoy" id="marca"><span id="marca-texto"></span></div>
+        <p class="leyenda pagina">Cresta oscura: el precio de los últimos 200 días. Línea punteada: su promedio de 50 días.</p>
+      </div>
+    </div>
+
+    <div class="roca">
+      <div class="pagina">
+        <article class="paso" data-revela>
+          <h3>Aquí, lo que sube suele seguir subiendo</h3>
+          <p id="persistencia-texto"></p>
+          <div class="proporciones" id="proporciones"></div>
+          <figure class="cinta-caja">
+            <div class="cinta" id="cinta" role="img" aria-label="Tendencia de cada día de la historia"></div>
+            <div class="cinta-eje" id="cinta-eje" aria-hidden="true"></div>
+            <figcaption><span class="clave sube"></span>subiendo <span class="clave quieto"></span>sin tendencia <span class="clave baja"></span>bajando<span class="cinta-nota">Cada franja es un día. Los colores vienen en bloques largos: la tendencia dura semanas, no días.</span></figcaption>
+          </figure>
+        </article>
+
+        <article class="paso" data-revela>
+          <h3>Cuánto mejora el precio</h3>
+          <p id="prueba-texto"></p>
+          <div class="cifras" id="cifras"></div>
+          <figure class="trimestres-caja">
+            <figcaption>Ventaja de la regla según el trimestre en que empezó el plan</figcaption>
+            <div class="trimestres" id="trimestres"></div>
+          </figure>
+          <p class="limite" id="limite"></p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3 · Explorar -->
+  <section id="otro-dia" class="pagina bloque">
+    <h2>Volver a cualquier día</h2>
+    <p class="entrada">Arrastra sobre el gráfico para ver qué habría aconsejado la página ese día y cómo le fue a quien le hizo caso.</p>
+
+    <div class="controles">
+      <div class="fichas" role="group" aria-label="Período" id="rangos">
+        <button type="button" data-rango="90">3 meses</button>
+        <button type="button" data-rango="365" aria-pressed="true">1 año</button>
+        <button type="button" data-rango="0">Todo</button>
+      </div>
+      <div class="fichas" role="group" aria-label="Mostrar también" id="capas">
+        <button type="button" data-capa="ema50" aria-pressed="true">Promedio 50 días</button>
+        <button type="button" data-capa="oficial">Oficial</button>
+        <button type="button" data-capa="bollinger">Bandas de Bollinger</button>
+      </div>
+    </div>
+
+    <div class="maquina">
+      <div class="grafico-caja">
+        <p class="resumen" id="resumen" aria-hidden="true"></p>
+        <svg id="grafico" class="grafico" role="img" aria-label="Precio del dólar digital en el tiempo"></svg>
+        <input type="range" id="deslizador" class="deslizador" aria-label="Elegir el día">
+        <div class="segundo">
+          <label class="campo chico"><select id="indicador" aria-label="Indicador a comparar"></select></label>
+          <span class="segundo-valor" id="indicador-valor"></span>
+        </div>
+        <svg id="grafico-2" class="grafico grafico-2" role="img" aria-label="Indicador elegido en el tiempo"></svg>
+      </div>
+      <aside class="lectura" id="lectura" aria-live="polite"></aside>
+    </div>
+
+    <h3>Los indicadores, uno por uno</h3>
+    <p class="entrada">Solo el primero mueve el consejo. Los demás describen el precio, y en esta serie ninguno anticipó hacia dónde iba.</p>
+    <div class="rejilla" id="indicadores"></div>
+  </section>
+
+  <!-- 4 · Método y límites -->
+  <section id="metodo" class="pagina bloque">
+    <h2>Cómo se probó</h2>
+    <p class="entrada" id="metodo-texto"></p>
+    <div class="tabla-caja"><table id="tabla-particiones"></table></div>
+
+    <h3>Con otros plazos</h3>
+    <p class="entrada">La misma prueba con otras cantidades de tramos y otros espaciados. Con plazos cortos la ventaja es chica: en tres semanas la tendencia casi no alcanza a cambiar.</p>
+    <div class="tabla-caja"><table id="tabla-grilla"></table></div>
+
+    <h3>Con otros parámetros</h3>
+    <p class="entrada">Una regla sirve si no cambia de signo al mover su parámetro. La de tendencia gana con cualquier promedio entre 20 y 100 días. La alternativa clásica, cambiar más cuando el precio está caro o barato respecto a su historia, gana o pierde según cuántos días de historia se miren. Por eso no se usa.</p>
+    <div class="contraste" id="contraste"></div>
+
+    <h3>Lo que esta página no hace</h3>
+    <ul class="limites" id="limites"></ul>
+
+    <details class="tecnico">
+      <summary>Las lecturas clásicas que se descartaron</summary>
+      <p>El puntaje de sobrecompra se puede leer de tres maneras: vender cuando está alto (reversión), esperar a que el precio confirme el giro (tendencia) o comprar cuando está alto (momentum). Cada celda muestra el porcentaje de señales que acertaron la dirección y, debajo, el retorno medio a favor de la señal. La primera y la tercera son la misma regla con el signo cambiado, y todas se apoyan en muy pocos episodios independientes.</p>
+      <div class="tabla-caja"><table id="tabla-lecturas"></table></div>
+      <p>El RSI como regla aislada, según la ventana y las bandas. «Acierta» es el porcentaje de veces que el precio se movió en la dirección que la lectura de reversión anticipaba.</p>
+      <div class="tabla-caja"><table id="tabla-rsi"></table></div>
+    </details>
+
+    <details class="tecnico">
+      <summary>Sobre el tipo de cambio oficial</summary>
+      <p id="oficial-texto"></p>
+    </details>
+
+    <p class="fuente" id="fuente"></p>
+  </section>
+</main>
+
+<script>
+const D = "__DATOS__";
+/*__CODIGO__*/
+</script>
+</body>
+</html>
