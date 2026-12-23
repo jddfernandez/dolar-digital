@@ -440,10 +440,11 @@ def despues(marco: pd.DataFrame, lado: str) -> dict:
 
 
 def respuestas_vigentes(evidencia: dict) -> dict:
-    """Las respuestas que la historia todavía respalda.
+    """Las respuestas que los datos todavía respaldan.
 
-    La página se actualiza sola: si una respuesta deja de acertar la mayoría de
-    las veces, pasa a «sin señal clara» en vez de seguir afirmándose.
+    La página se actualiza sola: una señal que no acierta la mayoría de las
+    veces, en toda la historia o en su mitad más reciente, se retira y la
+    respuesta pasa a «sin señal clara» hasta que vuelva a acertar.
     """
     vigentes = {}
     for lado, textos in RESPUESTAS.items():
@@ -453,9 +454,9 @@ def respuestas_vigentes(evidencia: dict) -> dict:
             if texto["accion"] == "igual" or not filas:
                 continue
             gana_si_sube = (lado == "vende") == (texto["accion"] == "esperar")
-            sube = filas[-1]["sube"]
-            if (sube if gana_si_sube else 1 - sube) <= 0.5:
-                vigentes[lado][estado] = textos["lateral"]
+            subidas = [filas[-1][c] for c in ("sube", "sube_reciente") if filas[-1][c] is not None]
+            if min(s if gana_si_sube else 1 - s for s in subidas) <= 0.5:
+                vigentes[lado][estado] = {**textos["lateral"], "razon": RAZON_RETIRADA[lado], "retirada": True}
     return vigentes
 
 
@@ -480,9 +481,16 @@ def veredicto(marco: pd.DataFrame, respuestas: dict | None = None) -> dict:
 # Los textos del veredicto viven aquí y viajan con los datos: la página los usa
 # también para decir qué habría aconsejado cualquier día pasado.
 CONTEXTOS = {
-    "alcista": f"El dólar viene subiendo: está {{lejos}} por encima de su promedio de {MEDIA_TENDENCIA} días.",
-    "bajista": f"El dólar viene bajando: está {{lejos}} por debajo de su promedio de {MEDIA_TENDENCIA} días.",
-    "lateral": f"El dólar no muestra una tendencia clara: está a {{lejos}} de su promedio de {MEDIA_TENDENCIA} días.",
+    "alcista": "El dólar viene subiendo: está {lejos} por encima de su precio típico de las últimas semanas.",
+    "bajista": "El dólar viene bajando: está {lejos} por debajo de su precio típico de las últimas semanas.",
+    "lateral": "El dólar no muestra una tendencia clara: está a {lejos} de su precio típico de las últimas semanas.",
+}
+
+
+# Cuando una señal se retira porque viene fallando.
+RAZON_RETIRADA = {
+    "vende": "Antes eso servía de señal, pero últimamente falló más de lo que acertó. Si necesitas los bolivianos, vende; si no, no hay apuro.",
+    "compra": "Antes eso servía de señal, pero últimamente falló más de lo que acertó. Si necesitas los dólares, compra; si no, no hay apuro.",
 }
 
 
@@ -977,7 +985,7 @@ def exportar(marco: pd.DataFrame) -> dict:
                                                 "bb_inf", "tendencia", "peso_venta", "peso_compra")},
             **{c: _serie(marco, c, 2) for c in ("distancia", "rsi", "rsi_largo", "percentil", "prima", "score", "score_largo")},
         },
-        "textos": {"contextos": CONTEXTOS, "respuestas": respuestas},
+        "textos": {"contextos": CONTEXTOS, "respuestas": respuestas, "originales": RESPUESTAS},
         "indicadores": glosario(marco),
         "hallazgos": hallazgos(marco),
         "lecturas": {columna: comparacion(marco, columna) for columna in ("score", "score_largo")},
@@ -1109,12 +1117,15 @@ def test() -> None:
 
             assert fila["rachas"] == 1, "Una sola tendencia es una sola racha, por muchos días que dure"
 
-    # Si la historia deja de respaldar una respuesta, la página deja de darla.
-    def evidencia(sube):
-        return {lado: {"por_estado": {e: [{"sube": sube}] for e in ("alcista", "lateral", "bajista")}} for lado in RESPUESTAS}
-    siempre_sube = respuestas_vigentes(evidencia(0.9))
-    assert (siempre_sube["vende"]["alcista"]["accion"], siempre_sube["compra"]["alcista"]["accion"]) == ("esperar", "ahora")
-    assert (siempre_sube["vende"]["bajista"]["accion"], siempre_sube["compra"]["bajista"]["accion"]) == ("igual", "igual")
+    # Si los datos dejan de respaldar una respuesta, en toda la historia o en la mitad reciente, la página deja de darla.
+    def acciones(sube, reciente):
+        fila = [{"sube": sube, "sube_reciente": reciente}]
+        vigentes = respuestas_vigentes({lado: {"por_estado": {e: fila for e in ("alcista", "lateral", "bajista")}} for lado in RESPUESTAS})
+        return [vigentes[lado][e]["accion"] for e in ("alcista", "bajista") for lado in ("vende", "compra")]
+    assert acciones(0.9, 0.9) == ["esperar", "ahora", "igual", "igual"]
+    assert acciones(0.1, 0.1) == ["igual", "igual", "ahora", "esperar"]
+    assert acciones(0.3, 0.7) == ["igual"] * 4, "Una señal que falla en la mitad reciente se retira"
+    assert acciones(0.3, None) == ["igual", "igual", "ahora", "esperar"], "Sin mitad reciente decide toda la historia"
 
     # Compra y venta invertidas en la fuente: el precio de venta es siempre el mayor.
     crudo = b"datetime,blue_sell,blue_buy,official_sell\n2026-04-29,10.18,10.22,6.96\n2026-04-30,10.09,10.01,6.96\n"

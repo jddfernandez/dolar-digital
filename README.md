@@ -7,8 +7,10 @@ No predice el precio. Mira la tendencia: si el dólar viene subiendo, quien tien
 dólares puede esperar y quien va a comprar, mejor ahora; si viene bajando, al
 revés; en medio, no hay señal clara. Al lado de cada respuesta dice cuántas veces
 acertó, de cuántos períodos sale esa cuenta y si siguió funcionando en la mitad
-más reciente de los datos. Si una respuesta deja de acertar la mayoría de las
-veces, la página deja de darla. Para montos grandes ofrece cambiar por partes.
+más reciente de los datos. Una señal que falla más de lo que acierta, en toda la
+historia o en esa mitad reciente, se retira sola y la respuesta pasa a «sin señal
+clara» hasta que vuelva a acertar. Para montos grandes, o si hay una fecha
+límite, ofrece cambiar por partes.
 
 ## Usarla en tu computadora
 

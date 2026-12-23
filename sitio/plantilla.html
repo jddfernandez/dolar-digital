@@ -24,7 +24,7 @@
 /*__ESTILO__*/
 </style>
 </head>
-<body data-perfil="vende" data-estado="lateral">
+<body data-perfil="vende" data-estado="lateral" data-elegido="no">
 <noscript><p class="sin-js">Esta página necesita JavaScript para mostrar los datos. Ábrela en Chrome, Edge, Safari o Firefox.</p></noscript>
 <div class="aguayo" aria-hidden="true"></div>
 
@@ -46,13 +46,14 @@
 <main>
   <!-- 1 · La respuesta -->
   <section id="hoy" class="pagina heroe">
-    <p class="pregunta" id="pregunta">¿Qué tienes para cambiar? Elige:</p>
+    <p class="pregunta" id="pregunta">¿Qué tienes para cambiar?</p>
     <div class="perfil" role="group" aria-labelledby="pregunta">
       <span class="pastilla" aria-hidden="true"></span>
       <button type="button" data-perfil="vende">Tengo dólares</button>
       <button type="button" data-perfil="compra">Tengo bolivianos</button>
     </div>
 
+    <p class="elige" id="elige"></p>
     <p class="aviso" id="aviso" hidden></p>
     <div class="dos">
       <div>
@@ -129,7 +130,11 @@
     <p class="entrada">Elige una fecha, o arrastra sobre el gráfico, para ver qué señal había ese día y qué pasó un mes después.</p>
 
     <div class="controles">
-      <label class="campo chico">Ir al <input type="date" id="ir-fecha"></label>
+      <div class="fichas">
+        <button type="button" data-dia="-1" aria-label="Día anterior">‹</button>
+        <label class="campo chico">Ir al <input type="date" id="ir-fecha"></label>
+        <button type="button" data-dia="1" aria-label="Día siguiente">›</button>
+      </div>
       <div class="fichas" role="group" aria-label="Período" id="rangos">
         <button type="button" data-rango="90">3 meses</button>
         <button type="button" data-rango="365" aria-pressed="true">1 año</button>
@@ -173,13 +178,14 @@
     <div class="dos">
       <div>
         <div class="calculadora">
+          <span class="junto">Lo necesito para el <label class="campo"><input type="date" id="meta" aria-label="Fecha en que necesitas el dinero, si tienes una"></label></span>
           <span>Quiero cambiar</span>
           <label class="campo"><span id="moneda">$us</span><input id="monto" inputmode="numeric" maxlength="9" autocomplete="off" aria-label="Monto a cambiar"></label>
           <span class="junto">en
             <label class="campo"><select id="tramos" aria-label="Cantidad de partes">
-              <option>2</option><option>3</option><option>4</option><option>5</option><option selected>6</option><option>8</option><option>10</option><option>12</option>
-            </select></label> partes,</span>
-          <span class="junto">una por
+              <option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option selected>6</option><option>8</option><option>10</option><option>12</option>
+            </select></label> <span id="palabra-partes">partes,</span></span>
+          <span class="junto" id="cada">una por
             <label class="campo"><select id="paso" aria-label="Cada cuánto">
               <option value="7">semana</option><option value="15">quincena</option><option value="30" selected>mes</option>
             </select></label></span>
@@ -196,6 +202,17 @@
       </div>
     </div>
     <p class="entrada" id="prueba-texto"></p>
+  </section>
+
+  <section id="cuidado" class="pagina bloque">
+    <h2>Cambiar con cuidado</h2>
+    <ul class="limites">
+      <li><b>Compara el mismo día.</b> Pregunta el precio en dos o tres lugares. Si una oferta es mucho mejor que las demás, desconfía.</li>
+      <li><b>No adelantes dinero.</b> No transfieras primero a alguien que no conoces, ni aceptes que te apuren.</li>
+      <li><b>Confirma que el pago llegó.</b> Míralo en la aplicación de tu banco: la foto de un comprobante no alcanza. Y no compartas claves ni códigos que te lleguen por mensaje.</li>
+      <li><b>Si son billetes,</b> hazlo de día, en un lugar seguro y con alguien. Cuéntalos y revísalos antes de irte.</li>
+    </ul>
+    <p class="entrada">Esta página no compra ni vende dólares, y no recomienda a nadie.</p>
   </section>
 
   <!-- 5 · Método y límites -->

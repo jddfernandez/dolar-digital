@@ -69,6 +69,15 @@ p { margin: 0; }
 .perfil .pastilla { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 999px; background: var(--acento); transition: transform .45s var(--resorte), background .3s; }
 body[data-perfil="compra"] .perfil .pastilla { transform: translateX(100%); }
 
+/* Antes de elegir solo se ve la pregunta: nadie lee por descuido el consejo del otro. */
+.elige { display: none; max-width: 46ch; font-size: 17px; color: var(--tinta-2); }
+.elige b { display: block; margin-bottom: 8px; font: 800 clamp(1.7rem, 7.4vw, 2.6rem)/1.05 var(--titular); letter-spacing: -.03em; color: var(--tinta); }
+body[data-elegido="no"] .elige { display: block; margin-bottom: 18px; }
+body[data-elegido="no"] :is(.indice, .perfil .pastilla, .heroe .dos, .heroe .atajo, main > section:not(#hoy)) { display: none; }
+body[data-elegido="no"] .pregunta { font-size: 17px; }
+body[data-elegido="no"] .perfil { gap: 8px; padding: 0; border: 0; background: none; }
+body[data-elegido="no"] .perfil button { padding: 14px 20px; background: var(--acento); color: var(--sobre-acento); }
+body[data-elegido="no"] .perfil button[data-perfil="compra"] { background: var(--azul); }
 .aviso { margin: 0 0 18px; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--amarillo) 22%, var(--superficie)); border: 1px solid color-mix(in srgb, var(--amarillo) 60%, var(--linea)); font-size: 14px; max-width: 62ch; }
 .ante { margin: 0 0 6px; font-size: 14px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--tinta-2); }
 h1 { font-size: clamp(1.9rem, 10.6vw, 4.6rem); line-height: .95; letter-spacing: -.035em; }
@@ -101,7 +110,7 @@ h1 .medida { color: var(--acento); transition: color .3s; }
 .atajo a { color: var(--tinta); font-weight: 600; text-underline-offset: 4px; text-decoration-color: var(--acento); text-decoration-thickness: 2px; }
 
 .calculadora { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 10px; margin-top: 30px; font-size: 17px; }
-.junto { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
+.junto { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 10px; white-space: nowrap; }
 .campo { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; background: var(--superficie); border: 1px solid var(--linea); border-radius: 12px; font-weight: 600; }
 .campo input { width: 6.2ch; border: 0; background: none; outline: none; font-weight: 600; font-variant-numeric: tabular-nums; }
 .campo input[type="date"] { width: auto; }
@@ -109,6 +118,7 @@ h1 .medida { color: var(--acento); transition: color .3s; }
 .campo select option { color: #1d1633; background: #fff; }
 .campo:focus-within { border-color: var(--acento); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 22%, transparent); }
 .campo.chico { min-height: 44px; padding: 5px 10px; font-size: 14px; }
+[hidden] { display: none !important; }
 .pista { margin-top: 10px; font-size: 13px; color: var(--tinta-2); }
 
 .banda-caja { margin-top: 22px; }
@@ -124,7 +134,7 @@ h1 .medida { color: var(--acento); transition: color .3s; }
 .equivale { margin-top: 12px; font-size: 14px; color: var(--tinta-2); max-width: 52ch; }
 .equivale b, .pista b, .confianza b { color: var(--tinta); font-weight: 600; }
 .confianza { margin-top: 16px; padding: 12px 14px; max-width: 56ch; border-radius: 12px; background: color-mix(in srgb, var(--amarillo) 16%, var(--superficie)); border: 1px solid color-mix(in srgb, var(--amarillo) 50%, var(--linea)); font-size: 14px; }
-.confianza a { color: inherit; font-weight: 600; text-underline-offset: 3px; }
+.confianza a, .equivale a { color: inherit; font-weight: 600; text-underline-offset: 3px; }
 /* Con datos viejos la respuesta pierde el color, no la legibilidad: el aviso la acompaña. */
 body[data-viejo] .heroe { --acento: var(--tinta-2); }
 
@@ -194,6 +204,8 @@ figcaption { font-size: 13px; color: var(--roca-tinta-2); max-width: 70ch; }
 .controles { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: 24px; }
 .fichas { display: flex; flex-wrap: wrap; gap: 6px; }
 .fichas button { border: 1px solid var(--linea); background: var(--superficie); min-height: 44px; padding: 7px 14px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--tinta-2); cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+.fichas button:disabled { opacity: .4; cursor: default; }
+.fichas button[data-dia] { min-width: 44px; font-size: 20px; line-height: 1; }
 .fichas button[aria-pressed="true"] { background: var(--tinta); border-color: var(--tinta); color: var(--papel); }
 
 .maquina { display: grid; gap: 18px; margin-top: 16px; }
