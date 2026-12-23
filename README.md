@@ -1,13 +1,14 @@
 # Dólar digital Bolivia: ¿vender, comprar o esperar?
 
-Una página que dice si hoy conviene cambiar o esperar, para quien tiene dólares
-y para quien tiene bolivianos, y deja explorar por qué.
+Una página que dice qué señal da hoy el dólar digital, para quien tiene dólares y
+para quien tiene bolivianos, y cuánto confiar en ella.
 
-No predice el precio. Mira la tendencia y muestra qué pasó más veces en días
-parecidos: si el dólar viene subiendo, a quien tiene dólares le conviene esperar
-y a quien tiene bolivianos, comprar ya; si viene bajando, al revés; sin
-tendencia, no toma partido. Para montos grandes ofrece repartir el cambio en
-varios tramos.
+No predice el precio. Mira la tendencia: si el dólar viene subiendo, quien tiene
+dólares puede esperar y quien va a comprar, mejor ahora; si viene bajando, al
+revés; en medio, no hay señal clara. Al lado de cada respuesta dice cuántas veces
+acertó, de cuántos períodos sale esa cuenta y si siguió funcionando en la mitad
+más reciente de los datos. Si una respuesta deja de acertar la mayoría de las
+veces, la página deja de darla. Para montos grandes ofrece cambiar por partes.
 
 ## Usarla en tu computadora
 
@@ -43,6 +44,7 @@ tc_digital_senales.py   cálculo, validación y exportación: la única fuente d
 sitio/plantilla.html    estructura de la página
 sitio/estilo.css        estilo
 sitio/app.js            dibuja los datos y hace la cuenta de la calculadora
+sitio/vista.png         imagen de la vista previa del enlace
 tc_digital.csv          historia de precios (la actualiza el flujo automático)
 publico/                la página armada (no se guarda en el repositorio)
 ```
@@ -54,15 +56,17 @@ navegador no recalcula ningún indicador.
 
 Tendencia = distancia del precio a su promedio exponencial de 50 días. Más de 1%
 por encima, el dólar viene subiendo; más de 1% por debajo, bajando. La respuesta
-sale de ahí. Al repartir por tramos, el de hoy es `(saldo ÷ tramos que quedan) ×
-peso`, con un peso entre 0,5 y 1,5; el último tramo liquida el saldo.
+sale de ahí. Al cambiar por partes, la de hoy es `(saldo ÷ partes que quedan) ×
+peso`, con un peso entre 0,5 y 1,5; la última liquida el saldo.
 
 La respuesta se probó comparando el precio de cada día con el de 7, 15 y 30 días
 después, según la tendencia de ese día. El reparto, empezando un plan cada día
 de la historia y comparando contra cambiar partes iguales. Los resultados, sus
-variantes y sus límites están en la sección «Método» de la página.
+variantes y sus límites están en la sección «Límites» de la página.
 
 ## Fuente y aviso
 
 Datos de [dolarbluebolivia.click](https://dolarbluebolivia.click). Los precios
-son referencias de mercado. Esto no es asesoría financiera.
+son referencias de mercado, no el precio del billete. Hasta el 29 de abril de 2026
+la fuente traía invertidas las columnas de compra y venta; el script las ordena.
+Esto no es asesoría financiera.

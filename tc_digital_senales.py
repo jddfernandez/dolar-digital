@@ -12,7 +12,9 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
+import shutil
 import sys
 from datetime import date, datetime, timedelta, timezone
 from functools import partial
@@ -112,6 +114,10 @@ def leer(crudo: bytes, corte: date) -> pd.DataFrame:
     # Los indicadores se calculan sobre el valor promedio del día. Quien compra
     # dólares paga "digital" (venta); quien los vende cobra "compra".
     marco["compra"] = marco["compra"].fillna(marco["digital"])
+    # Hasta el 29 de abril de 2026 la fuente traía las dos columnas al revés: de
+    # un día para otro cambió el signo de la brecha, con el mismo tamaño. Nadie
+    # vende más barato de lo que compra, así que el mayor es siempre el de venta.
+    marco["digital"], marco["compra"] = marco[["digital", "compra"]].max(axis=1), marco[["digital", "compra"]].min(axis=1)
     marco["medio"] = marco[["digital", "compra"]].mean(axis=1)
     # El día en curso es parcial: vale como último dato, no como observación
     # cerrada, y se excluye de toda estadística.
@@ -406,11 +412,11 @@ def despues(marco: pd.DataFrame, lado: str) -> dict:
     precio = marco["compra" if lado == "vende" else "digital"].to_numpy()
     estado = estados(marco["tendencia"].shift(1))
     n, mitad = len(marco), (CALENTAMIENTO + len(marco)) // 2
+    racha = (pd.Series(estado) != pd.Series(estado).shift()).cumsum().to_numpy()
     por_estado = {}
 
     def media(valores: np.ndarray) -> float | None:
         return float(valores.mean()) if len(valores) else None
-
 
     for nombre in ("alcista", "lateral", "bajista"):
         filas = []
@@ -425,16 +431,39 @@ def despues(marco: pd.DataFrame, lado: str) -> dict:
                 "sube": float((cambio > 0).mean()), "si_sube": media(cambio[cambio > 0]), "si_baja": media(cambio[cambio < 0]),
                 "mitades": [media(cambio[i < mitad]), media(cambio[i >= mitad])],
                 "minimo": float(cambio.min()), "maximo": float(cambio.max()),
+                "sube_reciente": media(cambio[i >= mitad] > 0),
+                # Los días seguidos se parecen entre sí: lo que cuenta es de cuántas rachas sale el 90% de ellos.
+                "rachas": int((pd.Series(racha[i]).value_counts(normalize=True).cumsum() < 0.9).sum()) + 1,
             })
         por_estado[nombre] = filas
-    return {"plazo": PLAZOS_DESPUES[-1], "por_estado": por_estado}
+    return {"plazo": PLAZOS_DESPUES[-1], "reciente_desde": marco["fecha"].iloc[mitad], "por_estado": por_estado}
+
+
+def respuestas_vigentes(evidencia: dict) -> dict:
+    """Las respuestas que la historia todavía respalda.
+
+    La página se actualiza sola: si una respuesta deja de acertar la mayoría de
+    las veces, pasa a «sin señal clara» en vez de seguir afirmándose.
+    """
+    vigentes = {}
+    for lado, textos in RESPUESTAS.items():
+        vigentes[lado] = dict(textos)
+        for estado, texto in textos.items():
+            filas = evidencia[lado]["por_estado"][estado]
+            if texto["accion"] == "igual" or not filas:
+                continue
+            gana_si_sube = (lado == "vende") == (texto["accion"] == "esperar")
+            sube = filas[-1]["sube"]
+            if (sube if gana_si_sube else 1 - sube) <= 0.5:
+                vigentes[lado][estado] = textos["lateral"]
+    return vigentes
 
 
 def tamano(peso: float) -> str:
     return "chico" if peso <= 1 - AMPLITUD * UMBRAL_TENDENCIA else "grande" if peso >= 1 + AMPLITUD * UMBRAL_TENDENCIA else "normal"
 
 
-def veredicto(marco: pd.DataFrame) -> dict:
+def veredicto(marco: pd.DataFrame, respuestas: dict | None = None) -> dict:
     """Qué conviene hoy a quien tiene dólares y a quien tiene bolivianos: cambiar ahora, esperar o da lo mismo."""
     u = marco.iloc[-1]
     todos = estados(marco["tendencia"])
@@ -444,7 +473,7 @@ def veredicto(marco: pd.DataFrame) -> dict:
     resultado = {"tendencia": float(u["tendencia"]), "estado": estado, "racha_dias": racha, "contexto": CONTEXTOS[estado].replace("{lejos}", lejos)}
     for lado, columna in (("vende", "peso_venta"), ("compra", "peso_compra")):
         peso = float(u[columna])
-        resultado[lado] = {**RESPUESTAS[lado][estado], "peso": peso, "tamano": tamano(peso)}
+        resultado[lado] = {**(respuestas or RESPUESTAS)[lado][estado], "peso": peso, "tamano": tamano(peso)}
     return resultado
 
 
@@ -462,23 +491,23 @@ def _respuesta(accion: str, lineas: tuple[str, str], pasado: str, razon: str) ->
 
 
 # La respuesta directa, por perfil y por tendencia. «lineas» es el titular en dos
-# renglones; «pasado», la misma frase para un día que ya pasó.
+# renglones; «pasado», la señal tal como se nombra al mirar otro día.
 RESPUESTAS = {
     "vende": {
-        "alcista": _respuesta("esperar", ("Conviene", "esperar"), "convenía esperar para vender",
-                              "Aquí las subidas suelen continuar: la mayoría de las veces, quien esperó para vender cobró más."),
-        "lateral": _respuesta("igual", ("Da lo mismo", "hoy o luego"), "daba lo mismo vender ese día o después",
-                              "Sin una tendencia clara, la historia no favorece ni a vender ya ni a esperar."),
-        "bajista": _respuesta("ahora", ("Conviene", "vender ahora"), "convenía vender cuanto antes",
-                              "Aquí las bajadas suelen continuar: la mayoría de las veces, quien esperó para vender cobró menos."),
+        "alcista": _respuesta("esperar", ("Si puedes,", "espera para vender"), "señal: esperar para vender",
+                              "Mientras siga subiendo, quien espera para vender cobra más. Nadie sabe cuánto va a durar."),
+        "lateral": _respuesta("igual", ("Sin señal clara:", "vende cuando lo necesites"), "sin señal clara",
+                              "El precio no muestra un rumbo. Si necesitas los bolivianos, vende; si no, no hay apuro."),
+        "bajista": _respuesta("ahora", ("Si vas a vender,", "mejor ahora"), "señal: vender cuanto antes",
+                              "Mientras siga bajando, quien espera para vender cobra menos. Nadie sabe cuánto va a durar."),
     },
     "compra": {
-        "alcista": _respuesta("ahora", ("Conviene", "comprar ahora"), "convenía comprar cuanto antes",
-                              "Aquí las subidas suelen continuar: la mayoría de las veces, quien esperó para comprar pagó más."),
-        "lateral": _respuesta("igual", ("Da lo mismo", "hoy o luego"), "daba lo mismo comprar ese día o después",
-                              "Sin una tendencia clara, la historia no favorece ni a comprar ya ni a esperar."),
-        "bajista": _respuesta("esperar", ("Conviene", "esperar"), "convenía esperar para comprar",
-                              "Aquí las bajadas suelen continuar: la mayoría de las veces, quien esperó para comprar pagó menos."),
+        "alcista": _respuesta("ahora", ("Si vas a comprar,", "mejor ahora"), "señal: comprar cuanto antes",
+                              "Mientras siga subiendo, quien espera para comprar paga más. Nadie sabe cuánto va a durar."),
+        "lateral": _respuesta("igual", ("Sin señal clara:", "compra cuando lo necesites"), "sin señal clara",
+                              "El precio no muestra un rumbo. Si necesitas los dólares, compra; si no, no hay apuro."),
+        "bajista": _respuesta("esperar", ("Si puedes,", "espera para comprar"), "señal: esperar para comprar",
+                              "Mientras siga bajando, quien espera para comprar paga menos. Nadie sabe cuánto va a durar."),
     },
 }
 
@@ -612,16 +641,17 @@ def hallazgos(marco: pd.DataFrame) -> dict[str, float | None]:
         "error_std": float(len(nuevo) ** -0.5) if len(nuevo) else None,
         "prima_media": float(nuevo["prima"].mean()) if len(nuevo) else None,
         "prima_desvio": float(nuevo["prima"].std()) if len(nuevo) else None,
-        # Rachas de 20 días o más a un mismo lado de la media: la evidencia
-        # realmente independiente detrás de la regla de tendencia.
+        # Señales de subida o de bajada de 20 días o más: la evidencia realmente
+        # independiente detrás de la regla de tendencia.
         "rachas_largas": _rachas_largas(marco),
         **persistencia(marco),
     }
 
 
-def _rachas_largas(marco: pd.DataFrame, minimo: int = 20) -> int:
-    sobre = (marco["digital"] > marco[f"ema{MEDIA_TENDENCIA}"]).iloc[CALENTAMIENTO:]
-    return int((sobre.groupby((sobre != sobre.shift()).cumsum()).size() >= minimo).sum())
+def _rachas_largas(marco: pd.DataFrame, minimo: int = 20) -> dict[str, int]:
+    estado = pd.Series(estados(marco["tendencia"])).iloc[CALENTAMIENTO:]
+    rachas = estado.groupby((estado != estado.shift()).cumsum()).agg(["first", "size"])
+    return {e: int(((rachas["first"] == e) & (rachas["size"] >= minimo)).sum()) for e in ("alcista", "bajista")}
 
 
 def persistencia(marco: pd.DataFrame) -> dict:
@@ -637,7 +667,13 @@ def persistencia(marco: pd.DataFrame) -> dict:
         for e in ("alcista", "lateral", "bajista")
         if (rachas["first"] == e).any()
     }
+    # La racha en curso no cuenta: todavía no se sabe cuánto va a durar.
+    senales = rachas.iloc[:-1].loc[lambda r: r["first"] != "lateral", "size"]
     return {
+        "cambios": max(len(rachas) - 1, 0),
+        "dias_senal": len(estado),
+        "senales": len(senales),
+        "senales_semana": int((senales >= 7).sum()),
         "repite_subida": float((manana[sube] > 0).mean()) if sube.any() else None,
         "repite_bajada": float((manana[baja] < 0).mean()) if baja.any() else None,
         "rachas": duracion,
@@ -889,6 +925,8 @@ def exportar(marco: pd.DataFrame) -> dict:
     ahora = datetime.now(BOLIVIA)
     anual = marco["digital"].iloc[-VENTANA_LARGA:]
     planes = {lado: plan(marco, lado) for lado in ("vende", "compra")}
+    evidencia = {lado: despues(marco, lado) for lado in ("vende", "compra")}
+    respuestas = respuestas_vigentes(evidencia)
     datos = {
         "meta": {
             "generado": ahora.isoformat(timespec="minutes"),
@@ -920,13 +958,13 @@ def exportar(marco: pd.DataFrame) -> dict:
             "umbral_alza": u[f"ema{MEDIA_TENDENCIA}"] * (1 + ESCALA_TENDENCIA * UMBRAL_TENDENCIA),
             "umbral_baja": u[f"ema{MEDIA_TENDENCIA}"] * (1 - ESCALA_TENDENCIA * UMBRAL_TENDENCIA),
         },
-        "veredicto": veredicto(marco),
+        "veredicto": veredicto(marco, respuestas),
         "regla": {
             "media": MEDIA_TENDENCIA, "escala": ESCALA_TENDENCIA, "amplitud": AMPLITUD,
             "umbral": UMBRAL_TENDENCIA, "tramos": TRAMOS, "paso": PASO, "calentamiento": CALENTAMIENTO,
         },
         "validacion": {
-            "despues": {lado: despues(marco, lado) for lado in ("vende", "compra")},
+            "despues": evidencia,
             "vende": planes["vende"],
             "compra": planes["compra"],
             "grilla": robustez(marco),
@@ -939,7 +977,7 @@ def exportar(marco: pd.DataFrame) -> dict:
                                                 "bb_inf", "tendencia", "peso_venta", "peso_compra")},
             **{c: _serie(marco, c, 2) for c in ("distancia", "rsi", "rsi_largo", "percentil", "prima", "score", "score_largo")},
         },
-        "textos": {"contextos": CONTEXTOS, "respuestas": RESPUESTAS},
+        "textos": {"contextos": CONTEXTOS, "respuestas": respuestas},
         "indicadores": glosario(marco),
         "hallazgos": hallazgos(marco),
         "lecturas": {columna: comparacion(marco, columna) for columna in ("score", "score_largo")},
@@ -960,6 +998,9 @@ def construir(datos: dict, plantilla: Path) -> str:
     for marca, archivo in (("/*__ESTILO__*/", "estilo.css"), ("/*__CODIGO__*/", "app.js")):
         if marca in html:
             html = html.replace(marca, (carpeta / archivo).read_text(encoding="utf-8"))
+    # WhatsApp solo muestra la imagen si su dirección es completa. La pone el flujo que publica.
+    direccion = os.environ.get("PAGINA_URL", "").rstrip("/")
+    html = html.replace("__URL__", direccion + "/" if direccion else "")
     return html.replace('"__DATOS__"', incrustado)
 
 
@@ -1066,6 +1107,20 @@ def test() -> None:
             fila = despues(tendido, lado)["por_estado"][estado][-1]
             assert fila["dias"] == PLAZOS_DESPUES[-1] and fila["sube"] == (direccion > 0), f"despues() no sigue la tendencia ({lado}, {estado})"
 
+            assert fila["rachas"] == 1, "Una sola tendencia es una sola racha, por muchos días que dure"
+
+    # Si la historia deja de respaldar una respuesta, la página deja de darla.
+    def evidencia(sube):
+        return {lado: {"por_estado": {e: [{"sube": sube}] for e in ("alcista", "lateral", "bajista")}} for lado in RESPUESTAS}
+    siempre_sube = respuestas_vigentes(evidencia(0.9))
+    assert (siempre_sube["vende"]["alcista"]["accion"], siempre_sube["compra"]["alcista"]["accion"]) == ("esperar", "ahora")
+    assert (siempre_sube["vende"]["bajista"]["accion"], siempre_sube["compra"]["bajista"]["accion"]) == ("igual", "igual")
+
+    # Compra y venta invertidas en la fuente: el precio de venta es siempre el mayor.
+    crudo = b"datetime,blue_sell,blue_buy,official_sell\n2026-04-29,10.18,10.22,6.96\n2026-04-30,10.09,10.01,6.96\n"
+    leido = leer(crudo, date(2026, 5, 1))
+    assert leido["digital"].tolist() == [10.22, 10.09] and leido["compra"].tolist() == [10.18, 10.01], "leer() debe ordenar compra y venta"
+
     # Una descarga rota no se publica.
     for roto, motivo in (
         (sintetica([10.0, 10.0, 14.0]), "salto"),
@@ -1117,6 +1172,7 @@ def main() -> None:
     plantilla = SITIO / "plantilla.html"
     if plantilla.exists():
         (PUBLICO / "index.html").write_text(construir(datos, plantilla), encoding="utf-8")
+        shutil.copyfile(SITIO / "vista.png", PUBLICO / "vista.png")
         print(f"\nPágina: {PUBLICO / 'index.html'}")
 
 

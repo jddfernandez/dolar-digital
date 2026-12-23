@@ -62,19 +62,20 @@ p { margin: 0; }
 
 /* ---------- 1 · La respuesta ---------- */
 .heroe { padding-bottom: 64px; }
-.perfil { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; margin: 26px 0 28px; padding: 4px; background: var(--superficie); border: 1px solid var(--linea); border-radius: 999px; }
-.perfil button { position: relative; z-index: 1; border: 0; background: none; padding: 10px 18px; border-radius: 999px; font-weight: 600; font-size: 15px; cursor: pointer; color: var(--tinta-2); transition: color .25s; white-space: nowrap; }
-.perfil button[aria-checked="true"] { color: var(--sobre-acento); }
+.pregunta { margin-top: 20px; font-size: 14px; font-weight: 600; }
+.perfil { position: relative; display: inline-grid; grid-template-columns: 1fr 1fr; max-width: 100%; margin: 8px 0 24px; padding: 4px; background: var(--superficie); border: 1px solid var(--linea); border-radius: 999px; }
+.perfil button { position: relative; z-index: 1; border: 0; background: none; padding: 10px 18px; border-radius: 999px; font-weight: 600; font-size: 15px; cursor: pointer; color: var(--tinta-2); transition: color .25s; min-width: 0; min-height: 44px; }
+.perfil button[aria-pressed="true"] { color: var(--sobre-acento); }
 .perfil .pastilla { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc(50% - 4px); border-radius: 999px; background: var(--acento); transition: transform .45s var(--resorte), background .3s; }
 body[data-perfil="compra"] .perfil .pastilla { transform: translateX(100%); }
 
 .aviso { margin: 0 0 18px; padding: 12px 14px; border-radius: 12px; background: color-mix(in srgb, var(--amarillo) 22%, var(--superficie)); border: 1px solid color-mix(in srgb, var(--amarillo) 60%, var(--linea)); font-size: 14px; max-width: 62ch; }
 .ante { margin: 0 0 6px; font-size: 14px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--tinta-2); }
-h1 { font-size: clamp(2.6rem, 13.2vw, 7.4rem); line-height: .9; letter-spacing: -.035em; }
-h1 .linea { display: block; overflow: hidden; padding-bottom: .08em; }
+h1 { font-size: clamp(1.9rem, 10.6vw, 4.6rem); line-height: .95; letter-spacing: -.035em; }
+h1 .linea { display: block; overflow: hidden; padding-bottom: .16em; margin-bottom: -.1em; }
 h1 .linea > span { display: block; }
 h1 .medida { color: var(--acento); transition: color .3s; }
-.razon { max-width: 46ch; margin-top: 22px; font-size: 17px; color: var(--tinta-2); }
+.razon { max-width: 46ch; margin-top: 16px; font-size: 17px; color: var(--tinta-2); }
 .razon b { color: var(--tinta); font-weight: 600; }
 
 /* La regla: tres zonas, los dos precios que las separan y dónde está el dólar hoy. */
@@ -91,39 +92,47 @@ h1 .medida { color: var(--acento); transition: color .3s; }
 .regla-limites b { display: block; color: var(--tinta); font-weight: 600; font-variant-numeric: tabular-nums; }
 .antecedente { margin-top: 22px; padding-top: 18px; border-top: 1px solid var(--linea); font-size: 15px; color: var(--tinta-2); }
 .antecedente b { color: var(--tinta); font-weight: 600; }
-.antecedente .proporcion-barra { margin: 12px 0 10px; }
+.antecedente .proporcion-rotulo { margin: 12px 0 4px; color: inherit; }
+.antecedente .proporcion-rotulo b { color: var(--tinta); }
+.antecedente .proporcion-barra { height: 20px; margin: 0 0 12px; }
+#partes-fin { font-size: 15px; }
 .antecedente .proporcion-barra i:last-child { background: color-mix(in srgb, var(--tinta-2) 24%, transparent); }
-.atajo { margin-top: 28px; font-size: 15px; font-weight: 600; }
-.atajo a { color: var(--tinta); text-underline-offset: 4px; text-decoration-color: var(--acento); text-decoration-thickness: 2px; }
+.atajo { margin-top: 28px; max-width: 62ch; font-size: 15px; }
+.atajo a { color: var(--tinta); font-weight: 600; text-underline-offset: 4px; text-decoration-color: var(--acento); text-decoration-thickness: 2px; }
 
 .calculadora { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 10px; margin-top: 30px; font-size: 17px; }
 .junto { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
 .campo { display: inline-flex; align-items: center; gap: 6px; padding: 8px 12px; background: var(--superficie); border: 1px solid var(--linea); border-radius: 12px; font-weight: 600; }
 .campo input { width: 6.2ch; border: 0; background: none; outline: none; font-weight: 600; font-variant-numeric: tabular-nums; }
+.campo input[type="date"] { width: auto; }
 .campo select { border: 0; background: none; outline: none; font-weight: 600; cursor: pointer; }
 .campo select option { color: #1d1633; background: #fff; }
 .campo:focus-within { border-color: var(--acento); box-shadow: 0 0 0 3px color-mix(in srgb, var(--acento) 22%, transparent); }
-.campo.chico { padding: 5px 10px; font-size: 14px; }
+.campo.chico { min-height: 44px; padding: 5px 10px; font-size: 14px; }
 .pista { margin-top: 10px; font-size: 13px; color: var(--tinta-2); }
 
 .banda-caja { margin-top: 22px; }
 .banda { display: flex; gap: 4px; height: 84px; }
 .tramo { position: relative; flex: 1 1 0; min-width: 0; border-radius: 10px; overflow: hidden; transition: flex-grow .7s var(--resorte); }
 .tramo.futuro { background: repeating-linear-gradient(135deg, color-mix(in srgb, var(--c) 30%, var(--papel)) 0 6px, color-mix(in srgb, var(--c) 16%, var(--papel)) 6px 12px); }
-.tramo.futuro span { position: absolute; left: 7px; bottom: 6px; font-size: 11px; font-weight: 600; white-space: nowrap; color: color-mix(in srgb, var(--c) 62%, var(--tinta)); }
+.tramo.futuro span { position: absolute; left: 7px; bottom: 6px; font-size: 12px; font-weight: 600; white-space: nowrap; color: color-mix(in srgb, var(--c) 62%, var(--tinta)); }
 .tramo.hoy { background: var(--acento); color: var(--sobre-acento); padding: 8px 10px; transition: flex-grow .7s var(--resorte), background .3s; }
 .tramo.hoy small { font-size: 12px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; }
 .banda-pie { margin-top: 12px; font-size: 14px; color: var(--tinta-2); }
 .banda-pie b { color: var(--tinta); font-weight: 600; }
 .monto-hoy { display: block; margin-bottom: 4px; font: 800 clamp(2rem, 9vw, 3rem)/1 var(--titular); letter-spacing: -.03em; color: var(--acento); transition: color .3s; }
-.equivale { margin-top: 14px; font-size: 14px; color: var(--tinta-2); }
-body[data-viejo] .heroe h1, body[data-viejo] .heroe .regla, body[data-viejo] .heroe .antecedente { opacity: .45; }
+.equivale { margin-top: 12px; font-size: 14px; color: var(--tinta-2); max-width: 52ch; }
+.equivale b, .pista b, .confianza b { color: var(--tinta); font-weight: 600; }
+.confianza { margin-top: 16px; padding: 12px 14px; max-width: 56ch; border-radius: 12px; background: color-mix(in srgb, var(--amarillo) 16%, var(--superficie)); border: 1px solid color-mix(in srgb, var(--amarillo) 50%, var(--linea)); font-size: 14px; }
+.confianza a { color: inherit; font-weight: 600; text-underline-offset: 3px; }
+/* Con datos viejos la respuesta pierde el color, no la legibilidad: el aviso la acompaña. */
+body[data-viejo] .heroe { --acento: var(--tinta-2); }
 
 /* ---------- 2 · Por qué: cielo, montaña y roca ---------- */
 .escena { position: relative; display: flex; flex-direction: column; min-height: min(92svh, 760px); overflow: hidden; color: var(--cielo-tinta);
   background: linear-gradient(var(--cielo-alto), var(--cielo-bajo) 72%); }
 .escena-texto { position: relative; z-index: 1; width: 100%; padding-top: 44px; }
-.escena .ante { color: var(--cielo-tinta-2); }
+.escena .ante { color: var(--cielo-tinta); }
 .escena .razon { color: var(--cielo-tinta-2); max-width: 44ch; }
 .escena .razon b { color: var(--cielo-tinta); }
 .nivel { margin-top: 22px; width: min(290px, 100%); }
@@ -163,7 +172,7 @@ body[data-viejo] .heroe h1, body[data-viejo] .heroe .regla, body[data-viejo] .he
 .cinta-caja { margin: 34px 0 0; }
 .cinta { display: flex; height: 44px; border-radius: 8px; overflow: hidden; background: rgba(255, 255, 255, .08); }
 .cinta i { display: block; height: 100%; }
-.cinta-eje { position: relative; height: 18px; margin-top: 4px; font-size: 11px; color: var(--roca-tinta-2); }
+.cinta-eje { position: relative; height: 18px; margin-top: 4px; font-size: 12px; color: var(--roca-tinta-2); }
 .cinta-eje span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
 .cinta-eje span:first-child { transform: none; }
 figcaption { font-size: 13px; color: var(--roca-tinta-2); max-width: 70ch; }
@@ -184,14 +193,14 @@ figcaption { font-size: 13px; color: var(--roca-tinta-2); max-width: 70ch; }
 #prueba-texto { margin-top: 28px; }
 .controles { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: 24px; }
 .fichas { display: flex; flex-wrap: wrap; gap: 6px; }
-.fichas button { border: 1px solid var(--linea); background: var(--superficie); padding: 7px 12px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--tinta-2); cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
+.fichas button { border: 1px solid var(--linea); background: var(--superficie); min-height: 44px; padding: 7px 14px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--tinta-2); cursor: pointer; transition: background .2s, color .2s, border-color .2s; }
 .fichas button[aria-pressed="true"] { background: var(--tinta); border-color: var(--tinta); color: var(--papel); }
 
 .maquina { display: grid; gap: 18px; margin-top: 16px; }
 .grafico-caja { min-width: 0; padding: 14px 12px 12px; border-radius: 16px; background: var(--superficie); border: 1px solid var(--linea); }
 .grafico { display: block; width: 100%; height: 260px; touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; }
 .grafico-2 { height: 110px; }
-.grafico text { font: 11px var(--texto); fill: var(--tinta-2); }
+.grafico text { font: 12px var(--texto); fill: var(--tinta-2); }
 .grafico .rejilla-linea { stroke: var(--linea); stroke-width: 1; }
 .grafico .precio { fill: none; stroke: var(--tinta); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .grafico .media { fill: none; stroke: var(--tinta-2); stroke-width: 1.5; stroke-dasharray: 2 5; stroke-linecap: round; }
@@ -204,10 +213,12 @@ figcaption { font-size: 13px; color: var(--roca-tinta-2); max-width: 70ch; }
 .grafico .umbral { stroke: var(--tinta-2); stroke-width: 1; stroke-dasharray: 3 4; opacity: .6; }
 .grafico .indicador { fill: none; stroke: var(--acento); stroke-width: 1.8; stroke-linejoin: round; }
 /* El deslizador termina donde termina el gráfico: a la derecha están las cifras del eje. */
-.deslizador { display: block; width: calc(100% - 44px); margin: 6px 0 2px; accent-color: var(--acento); }
+.deslizador { display: block; width: calc(100% - 44px); height: 40px; margin: 0; accent-color: var(--acento); }
 .resumen { margin: 0 2px 8px; font-size: 14px; color: var(--tinta-2); }
 .resumen b { color: var(--tinta); font-weight: 600; }
-.segundo { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin: 12px 0 4px; padding-top: 12px; border-top: 1px solid var(--linea); }
+.segundo { border-top: 1px solid var(--linea); }
+.segundo summary { padding: 12px 0; cursor: pointer; font-size: 14px; font-weight: 600; }
+.segundo-fila { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
 .segundo-valor { font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 .lectura { padding: 18px; border-radius: 16px; background: var(--superficie); border: 1px solid var(--linea); align-self: start; }
@@ -229,8 +240,8 @@ figcaption { font-size: 13px; color: var(--roca-tinta-2); max-width: 70ch; }
 .medidor { position: relative; height: 6px; margin: 12px 0 8px; border-radius: 999px; background: color-mix(in srgb, var(--nivel, var(--quieto)) 20%, var(--papel)); }
 .medidor i { position: absolute; top: 0; height: 100%; border-radius: 999px; background: var(--nivel, var(--quieto)); }
 .medidor b { position: absolute; top: -2px; width: 2px; height: 10px; background: color-mix(in srgb, var(--tinta) 35%, transparent); }
-.tarjeta details { margin-top: 10px; padding-top: 8px; border-top: 1px solid var(--linea); }
-.tarjeta summary { cursor: pointer; font-size: 13px; font-weight: 600; }
+.tarjeta details { margin-top: 10px; border-top: 1px solid var(--linea); }
+.tarjeta summary { padding: 11px 0; cursor: pointer; font-size: 13px; font-weight: 600; }
 .tarjeta details p { margin-top: 8px; font-size: 14px; color: var(--tinta-2); }
 .tarjeta details p b { color: var(--tinta); font-weight: 600; }
 
@@ -258,17 +269,17 @@ tr.separador td { font-size: 12px; font-weight: 600; color: var(--tinta-2); back
 .limites li { padding-left: 18px; position: relative; color: var(--tinta-2); }
 .limites li::before { content: ""; position: absolute; left: 0; top: .62em; width: 8px; height: 2px; background: var(--tinta-2); }
 .limites b { color: var(--tinta); font-weight: 600; }
-.tecnico { margin-top: 22px; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--linea); background: var(--superficie); }
-.tecnico summary { cursor: pointer; font-weight: 600; }
+.tecnico { margin-top: 14px; padding: 2px 16px; border-radius: 14px; border: 1px solid var(--linea); background: var(--superficie); }
+.tecnico[open] { padding-bottom: 16px; }
+.tecnico > summary { padding: 12px 0; cursor: pointer; font-weight: 600; }
+.tecnico .tarjeta { background: var(--papel); }
 .tecnico p { margin-top: 12px; max-width: 70ch; font-size: 14px; color: var(--tinta-2); }
 .fuente { margin: 40px 0 56px; padding-top: 16px; border-top: 1px solid var(--linea); font-size: 13px; color: var(--tinta-2); }
 
 @media (min-width: 900px) {
   .pagina { padding-left: 40px; padding-right: 40px; }
-  .perfil { margin: 24px 0 26px; }
   /* El titular también mira el alto: en una laptop la respuesta completa cabe sin desplazarse. */
-  h1 { font-size: clamp(3.4rem, min(6.4vw, 13.5vh), 6rem); }
-  h1 .medida { white-space: nowrap; }
+  h1 { font-size: clamp(2.6rem, min(4.1vw, 9vh), 3.7rem); }
   .dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr); gap: 56px; align-items: start; margin-top: 26px; }
   .dos .razon { font-size: 18px; }
   .heroe .dos { margin-top: 0; }

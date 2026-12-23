@@ -16,7 +16,6 @@ const masDias = (iso, n) => new Date(Date.parse(iso.slice(0, 10)) + n * 864e5).t
 const acotar = (v, a, b) => Math.max(a, Math.min(b, v));
 
 const MONEDA = { vende: "$us", compra: "Bs" };
-const NOMBRE_TAMANO = { chico: "tramo chico", normal: "tramo normal", grande: "tramo grande" };
 const CADA = { 7: "semanales", 15: "quincenales", 30: "mensuales" };
 const COLORES = ["--fucsia", "--mandarina", "--morado", "--amarillo", "--azul"];
 
@@ -35,7 +34,8 @@ const estado = {
 // Antigüedad del dato, medida con el reloj de quien mira (hora de Bolivia, UTC-4).
 const HOY_BOLIVIA = new Date(Date.now() - 4 * 3600e3).toISOString().slice(0, 10);
 const EDAD = Math.round((Date.parse(HOY_BOLIVIA) - Date.parse(D.meta.corte)) / 864e5);
-const VIEJO = EDAD > 3;
+const ATRASADO = EDAD > 0; // ya no es el precio de hoy: los textos dejan de decir «hoy»
+const VIEJO = EDAD > 3; // además merece un aviso
 
 function tamano(peso) {
   const margen = R.amplitud * R.umbral;
@@ -66,7 +66,10 @@ const antecedente = (lado, e) => despuesDe(lado).por_estado[e]?.find((f) => f.di
 const ganaSiSube = (lado, accion) => (lado === "vende") === (accion === "esperar");
 const VERBO = { vende: "vender", compra: "comprar" };
 const VENIA = { alcista: "Venía subiendo", lateral: "Sin tendencia", bajista: "Venía bajando" };
+const LARGAS = `${H.rachas_largas.alcista + H.rachas_largas.bajista} períodos largos (${H.rachas_largas.alcista} de subida y ${H.rachas_largas.bajista} de bajada)`;
 const ESTADOS = ["alcista", "lateral", "bajista"];
+// La respuesta en una o dos palabras, para las zonas de la regla.
+const corto = (lado, accion) => (accion === "igual" ? "Sin señal" : accion === "esperar" ? "Esperar" : `${mayuscula(VERBO[lado])} ahora`);
 const mayuscula = (t) => t[0].toUpperCase() + t.slice(1);
 
 const precioDe = (lado, d) => (lado === "vende" ? d.compra : d.venta);
@@ -75,16 +78,32 @@ const tramoDeHoy = (monto, n, peso) => (n <= 1 ? monto : Math.min(monto, (monto 
 
 /* ---------- 1 · La respuesta ---------- */
 
+const RECIENTE = (() => { const [a, m] = partes(D.validacion.despues.vende.reciente_desde); return `${MESES[m - 1]} de ${a}`; })();
+// Qué tan en serio tomar la señal: de cuántas rachas sale y si siguió acertando en la mitad reciente de los datos.
+function textoConfianza(lado, d, accion) {
+  const a = antecedente(lado, d.estado);
+  if (!a) return "";
+  if (accion === "igual") {
+    return `<b>No sabemos hacia dónde va.</b> En días así, un mes después el dólar estaba más caro ${deCien(a.sube)} de cada 100 veces`
+      + `${a.si_baja == null ? "" : `, pero cuando bajó, bajó ${num(Math.abs(a.si_baja), 1)}% en promedio`}. No alcanza para aconsejar.`;
+  }
+  const favor = a.sube_reciente == null ? null : deCien(ganaSiSube(lado, accion) ? a.sube_reciente : 1 - a.sube_reciente);
+  const baja = a.rachas < 10 || favor == null || favor <= 50, que = d.estado === "alcista" ? "subida" : "bajada";
+  return `<b>Confianza ${baja ? "baja" : "media"}.</b> Los días parecidos vienen casi todos de ${a.rachas === 1 ? `una sola ${que}` : `solo ${a.rachas} ${que}s`}`
+    + `${favor == null ? "" : `, y desde ${RECIENTE} la señal acertó ${favor} de cada 100 veces, contra ${deCien(ganaSiSube(lado, accion) ? a.sube : 1 - a.sube)} en toda la historia`}. `
+    + "No muevas tus ahorros solo por esto.";
+}
+
 function pintarHoy() {
   const lado = estado.perfil, d = dia(N - 1), t = textos(lado, d), precio = precioDe(lado, d);
-  const cuando = VIEJO ? "ese día" : "hoy", respuestas = D.textos.respuestas[lado];
+  const cuando = ATRASADO ? "ese día" : "hoy", respuestas = D.textos.respuestas[lado];
   document.body.dataset.perfil = lado;
   document.body.dataset.estado = d.estado;
-  document.querySelectorAll(".perfil button").forEach((b) => b.setAttribute("aria-checked", b.dataset.perfil === lado));
+  document.querySelectorAll(".perfil button").forEach((b) => b.setAttribute("aria-pressed", b.dataset.perfil === lado));
 
-  $("fecha").textContent = EDAD <= 0
-    ? `Hoy, ${fechaCorta(d.fecha)}${D.meta.preliminar ? " · en curso" : ""}`
-    : `Dato del ${fechaCorta(d.fecha)}`;
+  $("fecha").textContent = ATRASADO
+    ? `Dato del ${fechaCorta(d.fecha)}`
+    : `Hoy, ${fechaCorta(d.fecha)}${D.meta.preliminar ? " · en curso" : ""}`;
   const aviso = $("aviso");
   if (VIEJO) {
     document.body.dataset.viejo = "";
@@ -92,55 +111,59 @@ function pintarHoy() {
     aviso.textContent = `Los datos tienen ${EDAD} días: la última actualización fue el ${fechaCorta(d.fecha)}. Lo de abajo es la última respuesta disponible, no la de hoy.`;
   } else if (D.hoy.salto) {
     aviso.hidden = false;
-    aviso.textContent = `Hoy el precio se movió ${num(Math.abs(D.hoy.cambio_1d), 1)}% en un día, mucho más de lo habitual. Si la jornada no cerró, conviene volver a mirar más tarde.`;
+    aviso.textContent = `${ATRASADO ? "Ese día" : "Hoy"} el precio se movió ${num(Math.abs(D.hoy.cambio_1d), 1)}% en un día, mucho más de lo habitual. Conviene volver a mirar más tarde.`;
   }
-  $("ante").textContent = VIEJO ? `El ${fechaCorta(d.fecha)}, último dato` : "Hoy";
+  $("ante").textContent = ATRASADO ? `Último dato: ${fechaCorta(d.fecha)}` : "Hoy";
 
   // Solo se reescribe si cambió, para que la entrada no se repita.
   const titular = t.lineas.join(" ");
   if ($("titular").dataset.texto !== titular) {
     $("titular").dataset.texto = titular;
-    $("titular").innerHTML = `<span class="linea" style="--n:0"><span>${t.lineas[0]}</span></span>`
+    $("titular").innerHTML = `<span class="linea" style="--n:0"><span>${t.lineas[0]}</span></span> `
       + `<span class="linea" style="--n:1"><span class="medida">${t.lineas[1]}.</span></span>`;
   }
   $("razon").innerHTML = `<b>${t.contexto}</b> ${t.razon}`;
-  $("equivale").textContent = lado === "vende"
-    ? `Precio de referencia: ${cuando} pagan Bs ${num(d.compra)} por dólar.`
-    : `Precio de referencia: ${cuando} un dólar cuesta Bs ${num(d.venta)}.`;
+  $("equivale").innerHTML = (lado === "vende" ? `${ATRASADO ? "Ese día pagaban" : "Hoy pagan"} <b>Bs ${num(d.compra)}</b> por dólar digital. ` : `${ATRASADO ? "Ese día un dólar digital costaba" : "Hoy un dólar digital cuesta"} <b>Bs ${num(d.venta)}</b>. `)
+    + "Es el que se cambia en línea. El billete puede tener otro precio y no moverse igual: pregunta en más de un lugar.";
+  $("confianza").innerHTML = textoConfianza(lado, d, t.accion) + ' Es una referencia, no asesoría financiera: <a href="#limites">lo que esta página no hace</a>.';
 
-  // La regla: a la izquierda el dólar viene bajando; a la derecha, subiendo. Cada zona dice qué le conviene a este perfil.
-  const zona = (e) => `<span aria-current="${e === d.estado}">${e === "lateral" ? "Da lo mismo" : mayuscula(respuestas[e].lineas[1])}</span>`;
-  $("regla-zonas").innerHTML = zona("bajista") + zona("lateral") + zona("alcista");
+  // La regla: a la izquierda el dólar viene bajando; a la derecha, subiendo. Cada zona dice qué le toca a este perfil.
+  $("regla-zonas").innerHTML = ["bajista", "lateral", "alcista"].map((e) => `<span aria-current="${e === d.estado}">${corto(lado, respuestas[e].accion)}</span>`).join("");
   // Los dos precios que separan las zonas, llevados al precio que mira este perfil.
-  const factor = precio / d.venta, alza = `Bs ${num(D.hoy.umbral_alza * factor)}`, baja = `Bs ${num(D.hoy.umbral_baja * factor)}`;
-  $("regla-limites").innerHTML = `<span style="left:25%"><b>${baja}</b></span><span style="left:75%"><b>${alza}</b></span>`;
+  const factor = precio / d.venta, alza = D.hoy.umbral_alza * factor, baja = D.hoy.umbral_baja * factor;
+  $("regla-limites").innerHTML = `<span style="left:25%"><b>Bs ${num(baja)}</b></span><span style="left:75%"><b>Bs ${num(alza)}</b></span>`;
   const lugar = acotar((d.tendencia + 1) * 50, 1, 99);
   $("regla-marca").style.left = lugar + "%";
   $("regla-marca").classList.toggle("derecha", lugar > 55);
   $("regla-precio").textContent = `${cuando} · Bs ${num(precio)}`;
   $("regla").setAttribute("aria-label", `${t.contexto} ${titular}.`);
 
-  const margen = num(R.escala * R.umbral * 100, 0), frase = (e) => `«${respuestas[e].lineas.join(" ").toLowerCase()}»`;
-  $("cambia").textContent = d.estado === "lateral"
-    ? `La respuesta pasa a ${frase("alcista")} si el dólar supera ${alza}, y a ${frase("bajista")} si baja de ${baja}.`
-    : d.estado === "alcista"
-      ? `La respuesta se mantiene mientras el dólar siga sobre ${alza}, que es ${margen}% más que su promedio de ${R.media} días.`
-      : `La respuesta se mantiene mientras el dólar siga bajo ${baja}, que es ${margen}% menos que su promedio de ${R.media} días.`;
+  // Cuándo cambia la respuesta y cuánto suele durar, para que nadie crea que la página se equivocó de un día para otro.
+  const centavos = Math.round(Math.abs(precio - (d.estado === "alcista" ? alza : baja)) * 100);
+  const falta = centavos < 1 ? "a menos de un centavo" : centavos === 1 ? "a 1 centavo" : centavos < 100 ? `a ${centavos} centavos` : `a Bs ${num(centavos / 100)}`;
+  const fin = t.accion === "esperar" ? ` Si eso pasa, la ${d.estado === "alcista" ? "subida" : "bajada"} terminó y ya no hay razón para esperar.` : " Si eso pasa, ya no hay señal para apurarse.";
+  $("cambia").innerHTML = (d.estado === "lateral"
+    ? `Habrá señal de subida si el dólar pasa de Bs ${num(alza)}, y de bajada si cae de Bs ${num(baja)}. `
+    : `<b>La respuesta cambia si el dólar ${d.estado === "alcista" ? "baja" : "sube"} de Bs ${num(d.estado === "alcista" ? alza : baja)}: está ${falta}.</b>${fin} `)
+    + `Ese límite se mueve cada día, y la señal ya cambió ${H.cambios} veces en ${H.dias_senal} días. Vuelve a mirar antes de cambiar tu dinero.`;
 
   // El antecedente: cuántas veces le fue mejor a quien hizo lo que la respuesta dice.
   const a = antecedente(lado, d.estado), caja = $("antecedente");
   if (!a) {
     caja.innerHTML = "";
   } else if (t.accion === "igual") {
-    caja.innerHTML = `En los <b>${a.n} días sin tendencia</b> de la historia hubo de todo: ${a.dias} días después el dólar había cambiado `
-      + `entre ${conSigno(a.minimo, 0)}% y ${conSigno(a.maximo, 0)}%. Por eso aquí la página no toma partido.`;
+    caja.innerHTML = `En <b>${a.n} días como este</b> hubo de todo: un mes después el dólar había cambiado entre ${conSigno(a.minimo, 0)}% y ${conSigno(a.maximo, 0)}%.`;
   } else {
     const sube = ganaSiSube(lado, t.accion), favor = deCien(sube ? a.sube : 1 - a.sube), mal = sube ? a.si_baja : a.si_sube;
-    const esperar = `esperar ${a.dias} días`, yaMismo = `${VERBO[lado]} ese día`;
-    caja.innerHTML = `En <b>${a.n} días como ${cuando}</b>, ${t.accion === "esperar" ? esperar : yaMismo} salió mejor que ${t.accion === "esperar" ? yaMismo : esperar} <b>${favor} de cada 100 veces</b>.`
-      + `<div class="proporcion-barra" style="--c:var(--acento)"><i style="width:${favor}%"></i><i style="width:${100 - favor}%"></i></div>`
-      + `En promedio, ${a.dias} días después el dólar valía ${num(Math.abs(a.media), 1)}% ${a.media > 0 ? "más" : "menos"}. `
-      + `Las otras ${100 - favor} veces salió peor${mal == null ? "" : `, por ${num(Math.abs(mal), 1)}% en promedio`}.`;
+    const esperar = "esperar un mes", yaMismo = `${VERBO[lado]} ese día`;
+    const reciente = a.sube_reciente == null ? null : deCien(sube ? a.sube_reciente : 1 - a.sube_reciente);
+    const barra = (rotulo, x) => `<div class="proporcion-rotulo"><span>${rotulo}</span><b>${x} de cada 100</b></div><div class="proporcion-barra" style="--c:var(--acento)"><i style="width:${x}%"></i><i style="width:${100 - x}%"></i></div>`;
+    const enBs = (p) => `Bs ${entero(Math.round(Math.abs(p) * precio) * 10)}`; // por cada $us 1.000, al precio del último dato
+    caja.innerHTML = `Desde ${MESES[partes(S.fecha[R.calentamiento])[1] - 1]} de ${partes(S.fecha[R.calentamiento])[0]} hubo ${a.n} días con el dólar ${d.estado === "alcista" ? "subiendo" : "bajando"} así. `
+      + `${mayuscula(t.accion === "esperar" ? esperar : yaMismo)} salió mejor que ${t.accion === "esperar" ? yaMismo : esperar}:`
+      + barra("En toda la historia", favor) + (reciente == null ? "" : barra(`Solo desde ${RECIENTE}`, reciente))
+      + `En toda la historia, contando aciertos y fallos, un mes después el dólar valía ${num(Math.abs(a.media), 1)}% ${a.media > 0 ? "más" : "menos"}: unos ${enBs(a.media)} por cada $us 1.000. `
+      + `${mal == null ? "" : `Cuando la señal falló, costó unos ${enBs(mal)} en promedio.`}`;
   }
 }
 
@@ -149,8 +172,8 @@ function pintarHoy() {
 function pintarPartes() {
   const lado = estado.perfil, d = dia(N - 1), v = D.validacion[lado];
   const monto = estado.monto[lado], hoy = tramoDeHoy(monto, estado.n, d.peso[lado]), fraccion = hoy / monto;
-  $("partes-texto").textContent = "La respuesta de arriba no acierta siempre. Quien no quiere jugarse todo a una fecha puede repartir el monto en varias partes, o tramos, "
-    + "y dejar que la tendencia decida el tamaño de cada una: más chica cuando conviene esperar, más grande cuando conviene apurarse.";
+  $("partes-texto").textContent = "La respuesta de arriba se equivoca seguido. Si equivocarte te dolería, no cambies todo en un solo día: repártelo en varias partes. "
+    + "La tendencia solo decide el tamaño de cada una, más chica cuando conviene esperar y más grande cuando conviene apurarse.";
 
   // La banda: el tramo de hoy ocupa su fracción real; el resto se reparte el saldo.
   const banda = $("banda");
@@ -158,7 +181,7 @@ function pintarPartes() {
   if (banda.dataset.firma !== firma) {
     banda.dataset.firma = firma;
     banda.innerHTML = Array.from({ length: estado.n }, (_, k) => k === 0
-      ? `<div class="tramo hoy" style="--n:0"><small>${VIEJO ? fechaBreve(d.fecha) : "Hoy"}</small></div>`
+      ? `<div class="tramo hoy" style="--n:0"><small>${ATRASADO ? fechaBreve(d.fecha) : "Hoy"}</small></div>`
       : `<div class="tramo futuro" style="--n:${k};--c:var(${COLORES[(k - 1) % COLORES.length]})"><span>${estado.n <= 6 ? fechaBreve(masDias(d.fecha, k * estado.paso)) : k + 1}</span></div>`).join("");
   }
   banda.firstElementChild.style.flexGrow = fraccion;
@@ -170,13 +193,17 @@ function pintarPartes() {
   const redondo = Math.round(hoy);
   const equivale = lado === "vende" ? `Bs ${entero(redondo * d.compra)}` : `$us ${entero(redondo / d.venta)}`;
   $("monto-hoy").textContent = `${MONEDA[lado]} ${entero(hoy)}`;
-  $("banda-hoy").innerHTML = estado.n > 1
-    ? `Una parte igual serían ${MONEDA[lado]} ${entero(monto / estado.n)}. <b>Hoy toca ${num(d.peso[lado])} veces eso</b>: un ${NOMBRE_TAMANO[d.tamano[lado]]}, unos ${equivale} al precio de referencia.`
-    : `En un solo tramo no hay nada que repartir: se cambia todo, unos ${equivale} al precio de referencia.`;
+  const dif = Math.round((d.peso[lado] - 1) * 100);
+  $("banda-hoy").innerHTML = `<b>Es la parte que toca hoy</b>, unos ${equivale} al precio de referencia. `
+    + (dif === 0 ? "Es igual a las demás, porque no hay una tendencia marcada." : `Es ${Math.abs(dif)}% ${dif > 0 ? "más" : "menos"} que una parte igual (${MONEDA[lado]} ${entero(monto / estado.n)}), porque el dólar viene ${d.tendencia > 0 ? "subiendo" : "bajando"}.`);
+  $("partes-fin").innerHTML = `<b>Con este plan terminas el ${fechaCorta(masDias(d.fecha, (estado.n - 1) * estado.paso))}.</b> Si necesitas el dinero antes, elige menos partes o más seguidas. Si necesitas una cantidad exacta para una fecha, no esperes con todo.`;
 
-  $("prueba-texto").innerHTML = `Probado con un plan de ${v.tramos} tramos ${CADA[v.paso]} empezado cada día entre el ${fechaLarga(S.fecha[v.inicios.i[0]])} y el ${fechaLarga(S.fecha[v.inicios.i.at(-1)])} `
-    + `(${entero(v.ventanas)} planes): para quien <b>${lado === "vende" ? "vende" : "compra"} dólares</b>, repartir así logró un precio ${num(v.ventaja, 1)}% mejor que las partes iguales `
-    + `y ganó en ${deCien(v.a_favor)} de cada 100 planes. En los demás perdió ${num(Math.abs(v.cuando_pierde), 1)}% en promedio. El detalle está en <a href="#metodo">Cómo se probó</a>.`;
+  // La prueba del plan elegido. Si esa cantidad de partes no se probó, se cita la más parecida y se dice.
+  const mismoPaso = D.validacion.grilla.filter((g) => g.paso === estado.paso);
+  const cerca = mismoPaso.reduce((x, g) => (Math.abs(g.tramos - estado.n) < Math.abs(x.tramos - estado.n) ? g : x)), r = cerca[lado];
+  $("prueba-texto").innerHTML = `${cerca.tramos === estado.n ? "Este plan se probó" : `Un plan de ${estado.n} partes no se probó; el más parecido, de ${cerca.tramos} partes ${CADA[cerca.paso]}, sí:`} `
+    + `empezándolo cada día de la historia desde el ${fechaLarga(S.fecha[v.inicios.i[0]])}. Para quien <b>${lado === "vende" ? "vende" : "compra"} dólares</b>, logró un precio ${num(Math.abs(r.ventaja), 1)}% ${r.ventaja >= 0 ? "mejor" : "peor"} que repartir en partes iguales, `
+    + `y ganó en ${deCien(r.a_favor)} de cada 100 intentos. Se compara con partes iguales, no con cambiar todo hoy. El detalle está en <a href="#prueba-partes">Cómo se probó</a>.`;
 }
 
 /* ---------- 2 · Por qué ---------- */
@@ -190,11 +217,10 @@ function camino(valores, ancho, alto, min, max) {
 function pintarPorque() {
   const lado = estado.perfil, d = dia(N - 1);
   const umbral = num(R.escala * R.umbral * 100, 0);
-  $("porque-titular").textContent = { alcista: "El dólar viene subiendo.", bajista: "El dólar viene bajando.", lateral: "El dólar no tiene tendencia." }[d.estado];
+  $("porque-titular").textContent = { alcista: "El dólar viene subiendo.", bajista: "El dólar viene bajando.", lateral: "El dólar no tiene un rumbo claro." }[d.estado];
   const donde = Math.abs(d.distancia) < 0.05 ? "justo en" : `${num(Math.abs(d.distancia), 1)}% por ${d.distancia > 0 ? "encima" : "debajo"} de`;
-  $("porque-texto").innerHTML = `<b>La página mira una sola cosa: cuánto se despegó el precio de su promedio de ${R.media} días. Hoy está ${donde} ese promedio.</b> `
-    + `Cuando se despega más de ${umbral}% hacia arriba, el dólar viene subiendo y suele seguir: a quien tiene dólares le conviene esperar, y a quien tiene bolivianos, comprar ya. `
-    + `Cuando se despega hacia abajo, al revés. Entre medio no hay tendencia, y la página no toma partido.`;
+  $("porque-texto").innerHTML = `<b>La página mira una sola cosa: cuánto se despegó el precio de su promedio de ${R.media} días. ${ATRASADO ? "En el último dato estaba" : "Hoy está"} ${donde} ese promedio.</b> `
+    + `Si se despega más de ${umbral}% hacia arriba, lo toma como subida; hacia abajo, como bajada. Entre medio no hay señal clara.`;
   $("burbuja").style.transform = `translateX(${d.tendencia * 108}px)`;
   $("nivel").setAttribute("aria-label", textos(lado, d).contexto);
   document.querySelectorAll(".nivel-rotulos span").forEach((e) => e.setAttribute("aria-current", e.dataset.e === d.estado));
@@ -211,13 +237,13 @@ function pintarPorque() {
   $("p-linea").setAttribute("d", camino(media, FIN, ALTO, min, max) + `L${ANCHO},${y(media.at(-1)).toFixed(1)}`);
   $("marca").style.left = (FIN / ANCHO) * 100 + "%";
   $("marca").style.top = (y(precio.at(-1)) / ALTO) * 100 + "%";
-  $("marca-texto").textContent = `${VIEJO ? fechaBreve(d.fecha) : "hoy"} · Bs ${num(precioDe(lado, d))}`;
+  $("marca-texto").textContent = `${ATRASADO ? fechaBreve(d.fecha) : "hoy"} · Bs ${num(precioDe(lado, d))}`;
 }
 
 function pintarPersistencia() {
   const sube = deCien(H.repite_subida), baja = deCien(H.repite_bajada);
   $("persistencia-texto").innerHTML = `Después de un día en que el dólar subió, al día siguiente volvió a subir <b>${sube} de cada 100 veces</b>. `
-    + `Después de un día de bajada, volvió a bajar <b>${baja} de cada 100</b>. Por eso apostar a que «ya subió demasiado» pierde más veces de las que gana.`;
+    + `Después de un día de bajada, volvió a bajar <b>${baja} de cada 100</b>. Vale de un día al siguiente: no dice qué va a pasar en un mes.`;
   $("proporciones").innerHTML = [["Tras un día de subida", sube, "volvió a subir", "--sube"], ["Tras un día de bajada", baja, "volvió a bajar", "--baja"]]
     .map(([rotulo, p, verbo, color]) => `<div class="proporcion"><div class="proporcion-rotulo"><span>${rotulo}</span><b>${p} de 100 ${verbo}</b></div>`
       + `<div class="proporcion-barra" style="--c:var(${color})"><i style="width:${p}%"></i><i style="width:${100 - p}%"></i></div></div>`).join("");
@@ -233,6 +259,7 @@ function pintarPersistencia() {
     }
   }
   $("cinta").innerHTML = tiras;
+  $("cinta-nota").textContent = `Cada franja es un día. Hay pocas tendencias largas y muchas señales cortas: de ${H.senales} señales de subida o de bajada, solo ${H.senales_semana} duraron una semana o más.`;
   let marcas = `<span style="left:0">${MES_CORTO[partes(S.fecha[desde])[1] - 1]} ${partes(S.fecha[desde])[0]}</span>`;
   for (let i = desde + 45; i < N - 30; i++) {
     const [a, m, dd] = partes(S.fecha[i]);
@@ -255,9 +282,9 @@ function pintarDespues() {
 
   const [sube, quieto, baja] = ESTADOS.map((e) => antecedente(lado, e));
   const mitades = (a) => a.mitades.map((m) => (m == null ? "sin datos" : `${conSigno(m)}%`)).join(" y ");
-  $("limite").innerHTML = `Son ${entero(D.meta.observaciones)} días de datos y solo ${H.rachas_largas} períodos largos de subida o de bajada: es poca historia, y un cambio en las reglas del mercado puede borrar el patrón. `
+  $("limite").innerHTML = `Son ${entero(D.meta.observaciones)} días de datos y solo ${LARGAS}: es poca historia, y un cambio en las reglas del mercado puede borrar el patrón. `
     + (sube && baja ? `Por mitades de la historia, el cambio promedio fue de ${mitades(sube)} tras los días de subida, y de ${mitades(baja)} tras los de bajada${sube.mitades.every((m) => m > 0) && baja.mitades.every((m) => m < 0) ? ": el mismo sentido, con distinta fuerza" : ""}. ` : "")
-    + (quieto ? `Sin tendencia hubo de todo, desde ${conSigno(quieto.minimo, 0)}% hasta ${conSigno(quieto.maximo, 0)}%: por eso ahí la página no toma partido.` : "");
+    + (quieto ? `Sin tendencia hubo de todo, desde ${conSigno(quieto.minimo, 0)}% hasta ${conSigno(quieto.maximo, 0)}%: por eso ahí la página no aconseja.` : "");
 }
 
 /* ---------- 3 · Volver a cualquier día ---------- */
@@ -382,15 +409,17 @@ function fijarCursor(i) {
   const l2 = $("c2-linea");
   if (l2) { l2.setAttribute("x1", cx); l2.setAttribute("x2", cx); }
   $("deslizador").value = i;
+  $("deslizador").setAttribute("aria-valuetext", `${fechaLarga(S.fecha[i])}, ${textos(estado.perfil, dia(i)).pasado}`);
+  if (document.activeElement !== $("ir-fecha")) $("ir-fecha").value = S.fecha[i];
   const cfg = INDICADORES[estado.indicador], v = S[estado.indicador][i];
   $("indicador-valor").textContent = v == null ? "sin dato ese día" : `${cfg.sufijo === "%" ? conSigno(v, cfg.dec) : num(v, cfg.dec)}${cfg.sufijo}`;
   pintarLectura(i);
 }
 
 function pintarLectura(i) {
-  const lado = estado.perfil, d = dia(i), t = textos(lado, d), actual = i === N - 1 && !VIEJO;
+  const lado = estado.perfil, d = dia(i), t = textos(lado, d), actual = i === N - 1 && !ATRASADO;
   const plazo = despuesDe(lado).plazo, precio = precioDe(lado, d);
-  const frase = actual ? t.lineas.join(" ").toLowerCase() : t.pasado;
+  const frase = t.pasado;
   const [primera, ...resto] = frase.split(" ");
   $("resumen").innerHTML = `${fechaLarga(d.fecha)} · <b>${frase}</b>`;
   let html = `<p class="cuando">${fechaLarga(d.fecha)}${i === N - 1 && D.meta.preliminar ? " · jornada en curso" : ""}</p>`
@@ -403,7 +432,7 @@ function pintarLectura(i) {
     const luego = precioDe(lado, dia(i + plazo)), movio = (luego / precio - 1) * 100;
     html += `<dt>${plazo} días después</dt><dd>Bs ${num(luego)} (${conSigno(movio)}%)</dd></dl>`;
     if (t.accion === "igual" || Math.abs(movio) < 0.05) {
-      html += `<p class="nota">${t.accion === "igual" ? "Ese día la página no tomaba partido: no hay acierto ni error que anotar." : "El precio quedó igual: daba lo mismo."}</p>`;
+      html += `<p class="nota">${t.accion === "igual" ? "Ese día no había señal: no hay acierto ni error que anotar." : "El precio quedó igual: daba lo mismo."}</p>`;
     } else {
       const bien = ganaSiSube(lado, t.accion) === movio > 0;
       const hizo = t.accion === "esperar" ? "Esperar" : mayuscula(VERBO[lado]) + " ese día";
@@ -437,7 +466,8 @@ function pintarMetodo() {
   $("metodo-directo").innerHTML = `Para cada día desde el ${fechaLarga(S.fecha[R.calentamiento])} se anotó la tendencia y se comparó el precio de ese día con el de 7, 15 y ${dd.plazo} días después: `
     + `lo que habría ganado o perdido quien esperó en vez de cambiar. La tendencia se toma con el cierre del día anterior; la respuesta de hoy usa el precio más reciente. `
     + `Cada celda muestra el cambio promedio del precio, cuántas veces terminó más caro y el promedio en cada mitad de la historia. Abajo, con el precio que le toca a quien <b>${lado === "vende" ? "vende" : "compra"} dólares</b>.`;
-  const plazos = [...new Set(Object.values(dd.por_estado).flat().map((f) => f.dias))];
+  // Primero el plazo que cita la respuesta: en el celular es la columna que se ve sin desplazar la tabla.
+  const plazos = [...new Set(Object.values(dd.por_estado).flat().map((f) => f.dias))].sort((x, y) => y - x);
   const pct = (m) => (m == null ? "s/d" : `${conSigno(m)}%`);
   $("tabla-despues").innerHTML = `<tr><th>Tendencia del día</th>${plazos.map((h) => `<th class="n">${h} días después</th>`).join("")}</tr>`
     + ESTADOS.map((e) => `<tr${e === hoy ? ' class="destacada"' : ""}><td>${VENIA[e]}<small>${antecedente(lado, e)?.n ?? 0} días</small></td>`
@@ -446,14 +476,14 @@ function pintarMetodo() {
         return f ? `<td class="n"><b>${pct(f.media)}</b><small>${deCien(f.sube)}% más caro</small><small>mitades ${pct(f.mitades[0])} / ${pct(f.mitades[1])}</small></td>` : `<td class="n">—</td>`;
       }).join("") + "</tr>").join("");
 
-  $("metodo-texto").innerHTML = `El reparto por partes se ejecutó como lo haría una persona. Cada día desde el ${fechaLarga(S.fecha[v.inicios.i[0]])} se empezó un plan de ${v.tramos} tramos ${CADA[v.paso]}, `
-    + `se cambió el monto completo y se comparó el precio logrado contra cambiar partes iguales. En la prueba, el tamaño de cada tramo se decide con el cierre del día anterior; el consejo de hoy usa el precio más reciente, y con un día de diferencia el resultado casi no cambia. `
+  $("metodo-texto").innerHTML = `La prueba se hizo como lo haría una persona. Cada día desde el ${fechaLarga(S.fecha[v.inicios.i[0]])} se empezó un plan de ${v.tramos} partes ${CADA[v.paso]}, `
+    + `se cambió el monto completo y se comparó el precio logrado contra cambiar partes iguales. En la prueba, el tamaño de cada parte se decide con el cierre del día anterior; el consejo de hoy usa el precio más reciente, y con un día de diferencia el resultado casi no cambia. `
     + `Abajo, el resultado para quien <b>${lado === "vende" ? "vende" : "compra"} dólares</b>, separado por tipo de período.`;
   $("tabla-particiones").innerHTML = `<tr><th>Planes empezados</th><th class="n">Cuántos</th><th class="n">Ventaja</th><th class="n">A favor</th></tr>`
     + v.particiones.map((p) => `<tr><td>${p.nombre}</td><td class="n">${entero(p.n)}</td><td class="n ${signoClase(p.ventaja)}">${conSigno(p.ventaja, 2)}%</td><td class="n">${deCien(p.a_favor)}%</td></tr>`).join("");
 
   const pasos = [...new Set(D.validacion.grilla.map((g) => g.paso))], tramos = [...new Set(D.validacion.grilla.map((g) => g.tramos))];
-  $("tabla-grilla").innerHTML = `<tr><th>Espaciado</th>${tramos.map((n) => `<th class="n">${n} tramos</th>`).join("")}</tr>`
+  $("tabla-grilla").innerHTML = `<tr><th>Espaciado</th>${tramos.map((n) => `<th class="n">${n} partes</th>`).join("")}</tr>`
     + pasos.map((paso) => `<tr${paso === v.paso ? ' class="destacada"' : ""}><td>${{ 7: "Uno por semana", 15: "Uno por quincena", 30: "Uno por mes" }[paso]}</td>`
       + tramos.map((n) => {
         const g = D.validacion.grilla.find((f) => f.paso === paso && f.tramos === n)[lado];
@@ -469,11 +499,12 @@ function pintarMetodo() {
   $("contraste").innerHTML = grupo("tendencia", "Regla de tendencia, según los días del promedio", "días")
     + grupo("percentil", "Regla por percentil (caro o barato en su historia), según los días de historia", "días");
 
+  const falla = (e, campo) => { const x = antecedente(lado, e)?.[campo]; return x == null ? "s/d" : 100 - deCien(e === "alcista" ? x : 1 - x); };
   $("limites").innerHTML = [
-    `<b>No predice el precio.</b> Dice qué pasó más veces en días parecidos. Unas ${Math.round((1 - antecedente(lado, "alcista").sube + antecedente(lado, "bajista").sube) * 5)} de cada 10 veces pasó lo contrario.`,
-    `<b>Tiene poca historia.</b> Son ${entero(D.meta.observaciones)} días y ${H.rachas_largas} períodos largos de subida o de bajada. Si el mercado cambia de reglas, la ventaja puede desaparecer.`,
+    `<b>No predice el precio.</b> En toda la historia, la señal de subida falló ${falla("alcista", "sube")} de cada 100 veces y la de bajada, ${falla("bajista", "sube")}. Solo desde ${RECIENTE}, fallaron ${falla("alcista", "sube_reciente")} y ${falla("bajista", "sube_reciente")}.`,
+    `<b>Tiene poca historia.</b> Son ${entero(D.meta.observaciones)} días y ${LARGAS}. Si el mercado cambia de reglas, la ventaja puede desaparecer.`,
     `<b>No ve venir las decisiones del Banco Central.</b> Los giros bruscos de esta serie fueron decisiones administrativas, y ningún indicador las anticipa.`,
-    `<b>Usa precios de referencia.</b> El «dólar digital» es el dólar paralelo que se negocia por medios digitales, fuera del sistema oficial. El precio que consigas depende de con quién cambies. La prueba no descuenta comisiones ni la diferencia entre el precio de compra y el de venta, que hoy es de ${num(Math.abs(D.hoy.venta / D.hoy.compra - 1) * 100, 1)}%.`,
+    `<b>Usa precios de referencia.</b> El «dólar digital» es el dólar paralelo que se negocia por medios digitales, fuera del sistema oficial. No es el billete ni el dólar del banco. El precio que consigas depende de con quién cambies. La prueba no descuenta comisiones ni la diferencia entre el precio de compra y el de venta, que hoy es de ${num(Math.abs(D.hoy.venta / D.hoy.compra - 1) * 100, 1)}%.`,
     `<b>No es asesoría financiera.</b> Es una referencia para decidir, no una recomendación personal.`,
   ].map((t) => `<li>${t}</li>`).join("");
 
@@ -504,26 +535,35 @@ document.querySelectorAll(".perfil button").forEach((b) => b.addEventListener("c
   memoria.guardar("perfil", estado.perfil);
   pintarPerfil();
 }));
-$("monto").addEventListener("input", (e) => { const v = Number(e.target.value.replace(/\D/g, "")); if (v > 0) { estado.monto[estado.perfil] = v; pintarPartes(); } });
+// Los decimales se descartan: «1000,50» son mil, no cien mil. Un punto seguido de tres cifras es separador de miles.
+const leerMonto = (texto) => Number(texto.replace(/[.,]\d{0,2}$/, "").replace(/\D/g, ""));
+$("monto").addEventListener("focus", (e) => { e.target.value = estado.monto[estado.perfil]; e.target.select(); });
+$("monto").addEventListener("input", (e) => { const v = leerMonto(e.target.value); if (v > 0) { estado.monto[estado.perfil] = v; pintarPartes(); } });
 $("monto").addEventListener("blur", pintarPartes);
 $("tramos").addEventListener("change", (e) => { estado.n = Number(e.target.value); pintarPartes(); });
 $("paso").addEventListener("change", (e) => { estado.paso = Number(e.target.value); pintarPartes(); });
 
-$("rangos").addEventListener("click", (e) => {
-  const b = e.target.closest("button");
-  if (!b) return;
-  estado.rango = Number(b.dataset.rango);
-  $("rangos").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", x === b));
+function elegirRango(dias) {
+  estado.rango = dias;
+  $("rangos").querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", Number(x.dataset.rango) === dias));
   dibujarGrafico();
-});
-$("capas").addEventListener("click", (e) => {
-  const b = e.target.closest("button");
-  if (!b) return;
+}
+$("rangos").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) elegirRango(Number(b.dataset.rango)); });
+document.querySelectorAll("[data-capa]").forEach((b) => b.addEventListener("click", () => {
   const activa = !estado.capas.has(b.dataset.capa);
   estado.capas[activa ? "add" : "delete"](b.dataset.capa);
   b.setAttribute("aria-pressed", activa);
   dibujarGrafico();
+}));
+$("ir-fecha").min = S.fecha[0];
+$("ir-fecha").max = S.fecha[N - 1];
+$("ir-fecha").addEventListener("change", (e) => {
+  const i = S.fecha.indexOf(e.target.value);
+  if (i < 0) return;
+  estado.cursor = i;
+  if (i < ventana()[0]) elegirRango(0); else fijarCursor(i);
 });
+$("comparar").addEventListener("toggle", dibujarGrafico); // plegado no tiene ancho: se dibuja al abrirlo
 $("indicador").innerHTML = Object.entries(INDICADORES).map(([clave, c]) => `<option value="${clave}">${c.nombre}</option>`).join("");
 $("indicador").addEventListener("change", (e) => { estado.indicador = e.target.value; dibujarIndicador(); fijarCursor(estado.cursor); });
 $("deslizador").addEventListener("input", (e) => fijarCursor(Number(e.target.value)));

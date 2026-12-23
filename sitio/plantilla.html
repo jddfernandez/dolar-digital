@@ -4,11 +4,17 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dólar digital Bolivia: ¿vender, comprar o esperar?</title>
-<meta name="description" content="Si hoy conviene vender dólares, comprarlos o esperar, según la tendencia del dólar digital en Bolivia. Para quien tiene dólares y para quien tiene bolivianos. Se actualiza todos los días.">
+<meta name="description" content="Qué señal da hoy el dólar digital en Bolivia, para quien tiene dólares y para quien tiene bolivianos, y cuánto confiar en ella. Se actualiza todos los días.">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="es_BO">
 <meta property="og:title" content="Dólar digital Bolivia: ¿vender, comprar o esperar?">
-<meta property="og:description" content="Si hoy conviene vender dólares, comprarlos o esperar. Para quien tiene dólares y para quien tiene bolivianos. Se actualiza todos los días.">
+<meta property="og:description" content="Qué señal da hoy, para quien tiene dólares y para quien tiene bolivianos, y cuánto confiar en ella. Se actualiza todos los días.">
+<meta property="og:url" content="__URL__">
+<meta property="og:image" content="__URL__vista.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230f8059'/%3E%3Cpath d='M7 21l6-7 5 4 7-9' fill='none' stroke='white' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <meta name="theme-color" content="#f6f5fb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#14111d" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -33,17 +39,18 @@
     <a href="#porque">Por qué</a>
     <a href="#otro-dia">Otro día</a>
     <a href="#por-partes">Por partes</a>
-    <a href="#metodo">Método</a>
+    <a href="#metodo">Límites</a>
   </div>
 </nav>
 
 <main>
   <!-- 1 · La respuesta -->
   <section id="hoy" class="pagina heroe">
-    <div class="perfil" role="radiogroup" aria-label="¿Qué tienes para cambiar?">
+    <p class="pregunta" id="pregunta">¿Qué tienes para cambiar? Elige:</p>
+    <div class="perfil" role="group" aria-labelledby="pregunta">
       <span class="pastilla" aria-hidden="true"></span>
-      <button type="button" role="radio" data-perfil="vende">Tengo dólares</button>
-      <button type="button" role="radio" data-perfil="compra">Tengo bolivianos</button>
+      <button type="button" data-perfil="vende">Tengo dólares</button>
+      <button type="button" data-perfil="compra">Tengo bolivianos</button>
     </div>
 
     <p class="aviso" id="aviso" hidden></p>
@@ -53,6 +60,7 @@
         <h1 id="titular" aria-live="polite"></h1>
         <p class="razon" id="razon"></p>
         <p class="equivale" id="equivale"></p>
+        <p class="confianza" id="confianza"></p>
       </div>
       <div>
         <div class="regla" id="regla" role="img">
@@ -64,7 +72,7 @@
         <div class="antecedente" id="antecedente"></div>
       </div>
     </div>
-    <p class="atajo"><a href="#por-partes">¿Es un monto grande? Se puede cambiar por partes</a></p>
+    <p class="atajo">¿Es mucho dinero, o lo necesitas para una fecha? No lo juegues a un solo día ni esperes hasta el final: <a href="#por-partes">cámbialo por partes</a>.</p>
   </section>
 
   <!-- 2 · Por qué: el cielo y la montaña dicen la tendencia; debajo, la evidencia -->
@@ -94,13 +102,13 @@
     <div class="roca">
       <div class="pagina">
         <article class="paso" data-revela>
-          <h3>Aquí, lo que sube suele seguir subiendo</h3>
+          <h3>De un día al otro, el dólar suele repetir</h3>
           <p id="persistencia-texto"></p>
           <div class="proporciones" id="proporciones"></div>
           <figure class="cinta-caja">
             <div class="cinta" id="cinta" role="img" aria-label="Tendencia de cada día de la historia"></div>
             <div class="cinta-eje" id="cinta-eje" aria-hidden="true"></div>
-            <figcaption><span class="clave sube"></span>subiendo <span class="clave quieto"></span>sin tendencia <span class="clave baja"></span>bajando<span class="cinta-nota">Cada franja es un día. Los colores vienen en bloques largos: la tendencia dura semanas, no días.</span></figcaption>
+            <figcaption><span class="clave sube"></span>subiendo <span class="clave quieto"></span>sin tendencia <span class="clave baja"></span>bajando<span class="cinta-nota" id="cinta-nota"></span></figcaption>
           </figure>
         </article>
 
@@ -118,9 +126,10 @@
   <!-- 3 · Explorar -->
   <section id="otro-dia" class="pagina bloque">
     <h2>Volver a cualquier día</h2>
-    <p class="entrada">Arrastra sobre el gráfico para ver qué habría respondido la página ese día y qué pasó después.</p>
+    <p class="entrada">Elige una fecha, o arrastra sobre el gráfico, para ver qué señal había ese día y qué pasó un mes después.</p>
 
     <div class="controles">
+      <label class="campo chico">Ir al <input type="date" id="ir-fecha"></label>
       <div class="fichas" role="group" aria-label="Período" id="rangos">
         <button type="button" data-rango="90">3 meses</button>
         <button type="button" data-rango="365" aria-pressed="true">1 año</button>
@@ -129,7 +138,6 @@
       <div class="fichas" role="group" aria-label="Mostrar también" id="capas">
         <button type="button" data-capa="ema50" aria-pressed="true">Promedio 50 días</button>
         <button type="button" data-capa="oficial">Oficial</button>
-        <button type="button" data-capa="bollinger">Bandas de Bollinger</button>
       </div>
     </div>
 
@@ -138,18 +146,24 @@
         <p class="resumen" id="resumen" aria-hidden="true"></p>
         <svg id="grafico" class="grafico" role="img" aria-label="Precio del dólar digital en el tiempo"></svg>
         <input type="range" id="deslizador" class="deslizador" aria-label="Elegir el día">
-        <div class="segundo">
-          <label class="campo chico"><select id="indicador" aria-label="Indicador a comparar"></select></label>
-          <span class="segundo-valor" id="indicador-valor"></span>
-        </div>
-        <svg id="grafico-2" class="grafico grafico-2" role="img" aria-label="Indicador elegido en el tiempo"></svg>
+        <details class="segundo" id="comparar">
+          <summary>Comparar con un indicador</summary>
+          <div class="segundo-fila">
+            <label class="campo chico"><select id="indicador" aria-label="Indicador a comparar"></select></label>
+            <span class="segundo-valor" id="indicador-valor"></span>
+          </div>
+          <svg id="grafico-2" class="grafico grafico-2" role="img" aria-label="Indicador elegido en el tiempo"></svg>
+          <div class="fichas"><button type="button" data-capa="bollinger" aria-pressed="false">Bandas de Bollinger</button></div>
+        </details>
       </div>
-      <aside class="lectura" id="lectura" aria-live="polite"></aside>
+      <aside class="lectura" id="lectura"></aside>
     </div>
 
-    <h3>Los indicadores, uno por uno</h3>
-    <p class="entrada">Solo el primero mueve la respuesta. Los demás describen el precio, y en esta serie ninguno anticipó hacia dónde iba.</p>
-    <div class="rejilla" id="indicadores"></div>
+    <details class="tecnico">
+      <summary>Para curiosos: los indicadores, uno por uno</summary>
+      <p>Solo el primero mueve la respuesta. Los demás describen el precio, y en esta serie ninguno anticipó hacia dónde iba.</p>
+      <div class="rejilla" id="indicadores"></div>
+    </details>
   </section>
 
   <!-- 4 · Para montos grandes: repartir -->
@@ -160,17 +174,18 @@
       <div>
         <div class="calculadora">
           <span>Quiero cambiar</span>
-          <label class="campo"><span id="moneda">$us</span><input id="monto" inputmode="numeric" autocomplete="off" aria-label="Monto a cambiar"></label>
+          <label class="campo"><span id="moneda">$us</span><input id="monto" inputmode="numeric" maxlength="9" autocomplete="off" aria-label="Monto a cambiar"></label>
           <span class="junto">en
-            <label class="campo"><select id="tramos" aria-label="Cantidad de tramos">
+            <label class="campo"><select id="tramos" aria-label="Cantidad de partes">
               <option>2</option><option>3</option><option>4</option><option>5</option><option selected>6</option><option>8</option><option>10</option><option>12</option>
-            </select></label> tramos,</span>
-          <span class="junto">uno por
+            </select></label> partes,</span>
+          <span class="junto">una por
             <label class="campo"><select id="paso" aria-label="Cada cuánto">
               <option value="7">semana</option><option value="15">quincena</option><option value="30" selected>mes</option>
             </select></label></span>
         </div>
-        <p class="pista">Si ya empezaste, pon lo que te falta cambiar y los tramos que te quedan.</p>
+        <p class="pista" id="partes-fin"></p>
+        <p class="pista">Si ya empezaste, pon lo que te falta cambiar y las partes que te quedan.</p>
       </div>
       <div>
         <section class="banda-caja" aria-label="Cómo repartir el monto">
@@ -185,24 +200,25 @@
 
   <!-- 5 · Método y límites -->
   <section id="metodo" class="pagina bloque">
-    <h2>Cómo se probó</h2>
-    <p class="entrada" id="metodo-directo"></p>
-    <div class="tabla-caja"><table id="tabla-despues"></table></div>
-
-    <h3>El reparto por partes</h3>
-    <p class="entrada" id="metodo-texto"></p>
-    <div class="tabla-caja"><table id="tabla-particiones"></table></div>
-
-    <h3>Con otros plazos</h3>
-    <p class="entrada">La misma prueba con otras cantidades de tramos y otros espaciados. Con plazos cortos la ventaja es chica: en tres semanas la tendencia casi no alcanza a cambiar.</p>
-    <div class="tabla-caja"><table id="tabla-grilla"></table></div>
-
-    <h3>Con otros parámetros</h3>
-    <p class="entrada">Una regla sirve si no cambia de signo al mover su parámetro. La de tendencia gana con cualquier promedio entre 20 y 100 días. La alternativa clásica, cambiar más cuando el precio está caro o barato respecto a su historia, gana o pierde según cuántos días de historia se miren. Por eso no se usa.</p>
-    <div class="contraste" id="contraste"></div>
-
-    <h3>Lo que esta página no hace</h3>
+    <h2>Lo que esta página no hace</h2>
     <ul class="limites" id="limites"></ul>
+
+    <h3>Para curiosos</h3>
+    <details class="tecnico" id="prueba">
+      <summary>Cómo se probó la respuesta</summary>
+      <p id="metodo-directo"></p>
+      <div class="tabla-caja"><table id="tabla-despues"></table></div>
+    </details>
+
+    <details class="tecnico" id="prueba-partes">
+      <summary>Cómo se probó cambiar por partes</summary>
+      <p id="metodo-texto"></p>
+      <div class="tabla-caja"><table id="tabla-particiones"></table></div>
+      <p>La misma prueba con otras cantidades de partes y otros plazos. Con plazos cortos la ventaja es chica: en tres semanas la tendencia casi no alcanza a cambiar.</p>
+      <div class="tabla-caja"><table id="tabla-grilla"></table></div>
+      <p>Una regla sirve si no cambia de signo al mover su parámetro. Abajo, la de tendencia con promedios de 20 a 100 días, y la alternativa clásica: cambiar más cuando el precio está caro o barato respecto a su historia. Esta última gana o pierde según cuántos días de historia se miren, y por eso no se usa.</p>
+      <div class="contraste" id="contraste"></div>
+    </details>
 
     <details class="tecnico">
       <summary>Las señales por puntaje de sobrecompra, que no se usan</summary>

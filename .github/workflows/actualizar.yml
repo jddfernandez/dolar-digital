@@ -24,8 +24,8 @@ jobs:
       name: github-pages
       url: ${{ steps.despliegue.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.13"
           cache: pip
@@ -35,8 +35,12 @@ jobs:
       # queda publicada la última página buena.
       - name: Autochequeo
         run: python tc_digital_senales.py --test
+      - id: pages
+        uses: actions/configure-pages@v6
       - name: Descargar, validar y armar la página
         run: python tc_digital_senales.py
+        env:
+          PAGINA_URL: ${{ steps.pages.outputs.base_url }}
 
       # La historia queda guardada en el repositorio: la página no depende de
       # que la fuente siga entregando los datos viejos.
@@ -48,9 +52,8 @@ jobs:
           git diff --cached --quiet || git commit -m "Datos al $(date -u +%F)"
           git push
 
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v5
         with:
           path: publico
       - id: despliegue
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5
