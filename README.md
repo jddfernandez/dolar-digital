@@ -36,7 +36,7 @@ archivo: se abre con doble clic y funciona sin conexión.
 2. En tu copia: **Settings → Pages → Source: GitHub Actions**.
 3. En **Actions**, habilita los flujos y ejecuta **Actualizar la página**.
 
-Desde entonces se actualiza sola cuatro veces al día. Si la fuente falla o un
+Desde entonces se actualiza sola cada hora, de 08:17 a 20:17 (hora de Bolivia). Si la fuente falla o un
 chequeo no pasa, no se publica nada y queda la última página buena.
 
 ## Cómo está armada
